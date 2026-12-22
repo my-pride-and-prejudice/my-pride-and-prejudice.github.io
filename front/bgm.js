@@ -5,7 +5,10 @@ import { el } from './picture.js';
 const TUBE = 'https://www.youtube-nocookie.com';
 const SONGS = [
   { id: 'lEn5E6YCoMA', title: 'The Origin of Love · 영화 〈헤드윅〉' },
-  { id: 'RdUV9Ms5GM4', title: 'Dear my crazy soulmate · 아이유' },
+  { id: 'L1boUPqb6Hw', title: 'The Way That We Live · 〈The L Word〉' },
+  { id: 'inG1bE64j6M', title: 'Just the Way You Are · 〈글리〉' },
+  { id: 'HaZpZQG2z10', title: "You're My Best Friend · 퀸" },
+  { id: 'JleoAppaxi0', title: 'Love wins all · 아이유' },
 ];
 
 export function createBgm(switches) {

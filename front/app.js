@@ -157,7 +157,7 @@ document.fonts?.addEventListener('loadingdone', () => {
 });
 
 // ── 연성 전시실: 서버 주소가 있으면 문을 보여 두고, 서버가 전시실이 없다고 답하면 숨긴다 ──
-$('hallTab').hidden = !API_BASE;
+$('hallTab').hidden = isTrial() || !API_BASE;
 ready.then((answered) => { if (answered) $('hallTab').hidden = !server.hall; });
 
 // ── 시작: 남이 보낸 전시 링크면 전시부터 연다 ──

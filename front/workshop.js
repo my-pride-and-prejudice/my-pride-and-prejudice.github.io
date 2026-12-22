@@ -4,11 +4,22 @@ import { SWITCHES, normalizeTaste, fiveOptions } from './engine.js';
 import { MIN_SECONDS, leastSeconds, paneRange } from './data/scenes.js';
 import { createPicture, el } from './picture.js';
 import { call, server, ready } from './api.js';
+import { isTrial } from './edition.js';
 
 const WAKE = 20_000; // 연성할 때 자고 있는 서버를 기다려 주는 시간. 넘으면 미리 써 둔 번역을 쓴다
+const MAKING = 23_000; // 체험판에서 한 폭의 액자를 짜는 시간. 그동안 원문을 읽는다
 const IDLE = 120_000; // 손을 놓은 지 2분이 지나면 시간을 세지 않는다
 const MARKS = ['①', '②', '③', '④', '⑤'];
 const $ = (id) => document.getElementById(id);
+
+// 연성하는 동안 고른 취향이 액자의 어느 부분이 되는지 하나씩 보여 준다
+const CRAFT = {
+  tone: { haeyo: '해요체에 맞춰 틀을 둥글게 깎고 있어요.', hasipsio: '하십시오체에 맞춰 금박 틀을 반듯하게 짜고 있어요.', banmal: '반말에 맞춰 얇은 나무로 틀을 짜고 있어요.' },
+  honor: { title: '명패로 쓸 황동에 이름을 새기고 있어요.', name: '이름만 적을 쪽지를 손으로 쓰고 있어요.' },
+  style: { free: '의역답게 모서리에 덩굴을 올리고 있어요.', literal: '직역답게 모서리에 곧은 무늬를 새기고 있어요.' },
+  unit: { imperial: '안쪽에 인치 눈금을 긋고 있어요.', metric: '안쪽에 센티미터 눈금을 긋고 있어요.' },
+  era: { modern: '새 금빛을 입히고 마르기를 기다리고 있어요.', antique: '금빛을 바래고 종이를 누렇게 물들이고 있어요.' },
+};
 
 export function clockText(seconds) {
   return [seconds / 3600, (seconds / 60) % 60, seconds % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
@@ -79,8 +90,9 @@ export function createWorkshop({ say, onDone, onRefused }) {
     const p = pane(), [from, to] = paneRange(scene, work.now);
     $('paper').replaceChildren(
       el('h2', {}, `제인 오스틴 영역 · ${scene.label.split(' ')[0]} 제${work.now + 1}폭`),
-      el('p', { className: 'rubric', textContent: p.lines ? '※ 원문을 읽고, 내 취향에 가장 가까운 번역을 고르시오. 정답은 없습니다.' : '※ 취향을 모두 정하고 연성하면 문장마다 선지 다섯 개가 나옵니다.' }),
-      p.lines ? el('p', { className: 'maker', textContent: byAi(p) ? '선지는 구글 Gemini가 방금 지었습니다.' : '선지는 미리 써 둔 번역입니다.' }) : '',
+      el('p', { className: 'rubric', textContent: p.lines ? '※ 원문을 읽고, 내 취향에 가장 가까운 번역을 고르시오. 정답은 없습니다.'
+        : busy ? '※ 액자가 짜이는 동안 원문을 천천히 읽어 보시오.' : '※ 취향을 모두 정하고 연성하면 문장마다 선지 다섯 개가 나옵니다.' }),
+      p.lines ? el('p', { className: 'maker', textContent: byAi(p) ? '선지는 구글 Gemini가 방금 지었습니다.' : '선지는 양진혁과 클로드가 미리 써 둔 번역입니다.' }) : '',
       ...scene.en.slice(from, to).map((en, i) => question(en, i, p.lines?.[i])),
     );
   }
@@ -101,7 +113,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
     });
     // 주관식
     const own = el('input', { type: 'radio', name: `q${i}`, value: 'own', checked: line.pick === 'own' });
-    const area = el('textarea', { value: line.own ?? '', maxLength: 3000, rows: 3, ariaLabel: `${i + 1}번 문장 직접 쓰기`, hidden: line.pick !== 'own' });
+    const area = el('textarea', { value: line.own ?? '', maxLength: 3000, rows: 3, ariaLabel: `${i + 1}번 문장 고쳐 쓰기`, hidden: line.pick !== 'own' });
     const write = () => {
       line.own = area.value;
       const text = area.value.replace(/\s+/g, ' ').trim();
@@ -110,7 +122,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
     own.addEventListener('change', () => { area.hidden = false; if (!area.value) area.value = line.text ?? ''; write(); area.focus(); });
     for (const other of list.querySelectorAll('input')) other.addEventListener('change', () => { area.hidden = true; });
     area.addEventListener('input', write);
-    list.append(el('label', { className: 'own' }, own, el('i', { textContent: '✎' }), el('span', { textContent: '직접 쓰기' })), area);
+    list.append(el('label', { className: 'own' }, own, el('i', { textContent: '✎' }), el('span', { textContent: '고른 번역을 내 손으로 고치기' })), area);
     box.append(list);
     return box;
   }
@@ -122,7 +134,8 @@ export function createWorkshop({ say, onDone, onRefused }) {
       const guide = left.length
         ? `이 폭에 담을 취향을 정해 주세요. 남은 것은 ${left.map((s) => s.name).join(', ')}이에요.`
         : '취향을 다 정하셨어요. 왼쪽 원문을 읽어 보고 연성해 주세요.';
-      picture.text.replaceChildren(el('p', { className: 'guide', textContent: busy ? '연성하고 있어요. 그동안 왼쪽 원문을 소리 내어 읽어 보세요.' : guide }));
+      picture.text.replaceChildren(el('p', { className: 'guide', textContent: guide }));
+      if (busy) showCraft();
       return;
     }
     const lines = p.lines.map((l, i) => (l.pick === null
@@ -150,9 +163,31 @@ export function createWorkshop({ say, onDone, onRefused }) {
       : work.panes.every((q, i) => q.hung || i === work.now) ? '마지막 폭을 걸고 전시 열기' : '이 폭 걸기';
   }
 
+  // ── 액자 짜기: 다섯 취향이 차례로 액자가 되고, 원문도 한 문단씩 밝아진다 ──
+  let craftStart = 0, craftTimer = 0;
+  function showCraft() {
+    const part = Math.min(0.999, (Date.now() - craftStart) / MAKING), { id } = SWITCHES[Math.floor(part * SWITCHES.length)];
+    picture.text.querySelector('.guide').textContent = CRAFT[id][pane().taste[id]];
+    const passages = [...$('paper').querySelectorAll('.question')], k = Math.floor(part * passages.length);
+    if (passages[k].classList.contains('reading')) return;
+    passages.forEach((q, i) => q.classList.toggle('reading', i === k));
+    $('paper').scrollTop = passages[k].offsetTop - 90;
+  }
+  function startCraft() {
+    craftStart = Date.now();
+    craftTimer = setInterval(showCraft, 250);
+    picture.root.style.setProperty('--making', `${MAKING}ms`);
+    picture.root.classList.add('making'); $('paper').classList.add('making');
+    return new Promise((r) => setTimeout(r, isTrial() ? MAKING : 0));
+  }
+  function stopCraft() {
+    clearInterval(craftTimer);
+    picture.root.classList.remove('making'); $('paper').classList.remove('making');
+  }
+
   // ── 움직임 ──
   function go(i) {
-    request++; busy = false;
+    request++; busy = false; stopCraft();
     work.now = i;
     save(); say(''); render();
   }
@@ -161,7 +196,9 @@ export function createWorkshop({ say, onDone, onRefused }) {
     const p = pane(), mine = ++request, [from, to] = paneRange(scene, work.now);
     p.order = $('orderText').value.trim();
     p.lines = null; p.stale = false; p.hung = false;
-    busy = true; say(''); renderText();
+    stopCraft(); busy = true;
+    const crafted = startCraft();
+    say(''); renderText();
     await Promise.race([ready, new Promise((r) => setTimeout(r, WAKE))]);
     const taste = normalizeTaste(p.taste);
     let made = null, trouble = '';
@@ -172,14 +209,16 @@ export function createWorkshop({ say, onDone, onRefused }) {
         trouble = `${err.message} 미리 써 둔 번역으로 선지를 냈으니 그대로 이어 가셔도 돼요.`;
       }
     }
+    await crafted;
     if (mine !== request) return;
-    busy = false;
+    busy = false; stopCraft();
     p.lines = Array.from({ length: to - from }, (_, i) => {
       const five = fiveOptions(scene, from + i, taste, made?.[i]);
       return { options: five.map((o) => o.text), ai: five.map((o) => o.ai), pick: null, text: null };
     });
     save(); renderText(); say(trouble);
     $('paper').scrollTop = 0;
+    if (matchMedia('(max-width: 860px)').matches) $('paper').parentElement.scrollIntoView({ behavior: 'smooth' }); // 시험지가 액자보다 위에 있다
   }
   $('make').addEventListener('click', make);
 
@@ -196,7 +235,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
     const next = work.panes.findIndex((p) => !p.hung);
     if (next >= 0) return go(next);
     save();
-    onDone({ scene, seconds: work.seconds, name: '', phrases: [], panes: work.panes.map((p) => ({ taste: normalizeTaste(p.taste), lines: p.lines.map((l) => l.text) })) });
+    onDone({ scene, seconds: work.seconds, mended: work.panes.flatMap((p) => p.lines).filter((l) => l.pick === 'own').length, name: '', phrases: [], panes: work.panes.map((p) => ({ taste: normalizeTaste(p.taste), lines: p.lines.map((l) => l.text) })) });
   });
 
   let sure = false;
@@ -212,7 +251,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
   return {
     open(nextScene, show) {
       scene = nextScene; showSwitches = show;
-      request++; busy = false;
+      request++; busy = false; stopCraft();
       work = load(); running = true; lastTouch = Date.now();
       render();
       if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. ${scene.trial ? `적어도 ${scene.panes.length}분은 들어요.` : '서두르지 마세요. 엘리자베스가 지켜보고 있어요.'}`);
@@ -221,7 +260,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
       const p = pane();
       p.taste = { ...p.taste, [id]: value };
       if (p.lines) { p.stale = true; p.hung = false; }
-      if (busy) { request++; busy = false; }
+      if (busy) { request++; busy = false; stopCraft(); }
       save(); renderText(); redraw();
     },
     pause() { if (running) save(); running = false; $('clock').hidden = true; },

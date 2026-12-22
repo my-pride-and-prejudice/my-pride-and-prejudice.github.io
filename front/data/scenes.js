@@ -10,6 +10,7 @@ import ch8lm from './ch8.literal-modern.js';
 import ch8fa from './ch8.free-antique.js';
 import ch8la from './ch8.literal-antique.js';
 import ch8yang from './ch8.yang.js';
+import ch8five from './ch8.five.js';
 
 export const MIN_SECONDS = 60; // 한 폭에 적어도 들여야 하는 시간
 const PATIENCE = 23 * 60; // 엘리자베스가 참아 주는 한계. 이만큼 들이지 않고 끝내려 하면 거절당한다
@@ -35,7 +36,7 @@ export const SCENES = [
     id: 'ch8', label: '8장 진흙길 장면', chapter: 'CHAPTER VIII.', hasUnits: true, trial: true,
     panes: [4, 4, 3],
     plaque: { title: '엘리자베스 양의 진흙길, 다아시 군의 찬탄', name: '엘리자베스 눈이 더 반짝였다는 다아시' },
-    en: ch8en, yang: ch8yang,
+    en: ch8en, yang: ch8yang, five: ch8five, // five: 결을 달리해 쓴 선지 원고
     ko: { 'free-modern': ch8fm, 'literal-modern': ch8lm, 'free-antique': ch8fa, 'literal-antique': ch8la },
   },
 ];

@@ -147,6 +147,17 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 .options .own { color: #5d5238; }
 .options textarea { margin: 2px 8px 0 34px; resize: vertical; border: 1px solid #a98b52; background: #fffdf5; padding: 8px; font: inherit; color: inherit; }
 
+/* 액자 짜기: 틀이 한 바퀴 돌며 드러나고, 다 짜이면 색이 든다 */
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes carve { to { --turn: 360deg; } }
+@keyframes gild { 0%, 80% { filter: grayscale(1); } 100% { filter: none; } }
+.making .canvases { position: absolute; inset: -44px; animation: carve calc(var(--making) * .8) linear forwards, gild var(--making) linear forwards; mask-image: conic-gradient(#000 var(--turn), rgba(0, 0, 0, .13) calc(var(--turn) + 12deg)); }
+.making .canvases canvas { translate: 44px 44px; }
+
+.making .guide { padding: 14px 18px; background: #f6f1e2; color: #2a2013; }
+.making .question { opacity: .35; transition: opacity .8s; }
+.making .question.reading { opacity: 1; }
+
 /* 전시 */
 .exhibit { max-width: 1320px; margin: 0 auto; padding: 56px clamp(16px, 5vw, 72px) 90px; text-align: center; }
 .verdict { max-width: 900px; margin: 0 auto 34px; color: #fbf3da; font: 400 clamp(22px, 2.7vw, 34px)/1.6 "Song Myung", var(--serif); text-wrap: balance; }
@@ -169,6 +180,10 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 
 .hint { margin: 14px 0 0; font-size: 15px; color: var(--ink-soft); }
 .primary:disabled { cursor: default; }
+
+.process { max-width: 760px; margin: 90px auto 0; color: #e6ebe2; font-size: 18px; line-height: 1.8; }
+.process h2 { margin: 0 0 14px; color: #fbf3da; font: 400 26px/1.5 "Song Myung", var(--serif); }
+.process p { margin: 0 0 10px; } .process a { color: #f0d78f; }
 
 /* 정식판 예고 */
 .countdown { margin: 0 0 34px; color: #fbf3da; font: 400 clamp(38px, 7vw, 84px)/1.2 "Song Myung", var(--serif); font-variant-numeric: tabular-nums; }
@@ -214,5 +229,6 @@ footer p { margin: 0 auto; max-width: 1300px; } footer a { color: #f0d78f; }
 }
 @media (prefers-reduced-motion: reduce) {
   .canvases canvas { animation: none; } .canvases canvas.leaving { transition: none; }
+  .making .canvases { animation: none; mask-image: none; }
   .text mark { animation: none; text-decoration: underline; text-decoration-color: #c9962f; }
 }

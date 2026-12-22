@@ -79,6 +79,14 @@ const ALL_TASTES = SWITCHES.reduce((list, s) => list.flatMap((t) => s.options.ma
 // 독자의 취향에서 멀어지는 정도. 문체를 바꾼 선지를 먼저 쓰고, 말투나 호칭까지 바꾼 것은 모자랄 때만 쓴다
 const WEIGHT = { style: 1, era: 1.5, unit: 3, honor: 4, tone: 6 };
 
+/** 이 취향에 맞춰 결을 달리해 써 둔 선지들. 그런 원고가 없는 장면이면 빈 배열 */
+function crafted(scene, i, taste) {
+  if (!scene.five) return [];
+  const kinds = taste.style === 'literal' ? ['faithful', 'terse', 'aloud'] : ['faithful', 'terse', 'aloud', 'bold'];
+  const own = kinds.map((k) => renderLine(scene.five[`${k}-${taste.era}`][i], taste));
+  return taste.style === 'literal' ? [transmute(scene, taste)[i], ...own] : own;
+}
+
 /**
  * i번째 문단의 선지 다섯 개를 { text, ai }로 돌려준다.
  * made는 AI가 지은 다섯 후보이고, 없거나 서로 겹치면 미리 써 둔 번역으로 채운다.
@@ -88,6 +96,7 @@ export function fiveOptions(scene, i, taste, made) {
   const others = [];
   const add = (text, ai) => { if (others.length < 4 && text !== house.text && !others.some((o) => o.text === text)) others.push({ text, ai }); };
   made?.forEach((text) => add(text, true));
+  for (const text of crafted(scene, i, taste)) add(text, false);
   const away = (t) => SWITCHES.reduce((sum, s) => sum + (t[s.id] === taste[s.id] ? 0 : WEIGHT[s.id]), 0);
   for (const t of [...ALL_TASTES].sort((a, b) => away(a) - away(b))) add(renderLine(scene.ko[`${t.style}-${t.era}`][i], t), false);
   if (scene.spare?.[i]) add(scene.spare[i], false);

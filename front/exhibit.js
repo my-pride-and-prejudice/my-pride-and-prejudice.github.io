@@ -123,6 +123,9 @@ export function createExhibit({ onBack, onMine, onHall }) {
         announce();
         ready.then(showHall);
       } else $('verdict').textContent = sentence(work);
+      const all = work.panes.flatMap((p) => p.lines).length;
+      $('process').hidden = !mine;
+      if (mine) $('processText').textContent = `AI가 문장마다 다섯 번씩, 모두 ${all * 5}가지로 옮겨 두었습니다. 사람은 원문과 하나하나 맞대어 읽고 ${all}개를 골랐고, ${work.mended ? `그 가운데 ${work.mended}개는 손수 고쳤습니다` : '마음에 들지 않는 말은 고칠 수 있었습니다'}.`;
       $('sign').hidden = !mine; $('mineToo').hidden = mine;
       $('clock').hidden = false; $('clock').querySelector('b').textContent = clockText(work.seconds);
       given('');

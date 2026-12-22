@@ -17,8 +17,8 @@ function* tastes(i = 0, acc = {}) {
 }
 const all = [...tastes()];
 
-test('48가지 조합 모두 원문과 문단 수가 같고 원고 기호가 남지 않는다', () => {
-  assert.equal(all.length, 48);
+test('96가지 조합 모두 원문과 문단 수가 같고 원고 기호가 남지 않는다', () => {
+  assert.equal(all.length, 96);
   for (const scene of SCENES) {
     const seen = new Set();
     for (const taste of all) {
@@ -32,7 +32,7 @@ test('48가지 조합 모두 원문과 문단 수가 같고 원고 기호가 남
       }
       seen.add(lines.join('\n'));
     }
-    assert.equal(seen.size, scene.hasUnits ? 48 : 24, `${scene.id}: 스위치마다 글이 달라져야 한다`);
+    assert.equal(seen.size, scene.hasUnits ? 96 : 48, `${scene.id}: 스위치마다 글이 달라져야 한다`);
   }
 });
 
@@ -48,6 +48,15 @@ test('단위를 바꾸면 마일과 인치가 사라진다', () => {
   assert.match(text('imperial'), /6인치.*3마일/);
   assert.match(text('metric'), /15센티미터.*5킬로미터/);
   assert.doesNotMatch(text('metric'), /마일|인치/);
+});
+
+test('대명사를 같게 하면 그녀가 사라지고 조사는 그대로다', () => {
+  for (const scene of SCENES) for (const taste of all.filter((t) => t.pronoun === 'neutral')) {
+    const same = transmute(scene, taste).join(), own = transmute(scene, { ...taste, pronoun: 'gendered' }).join();
+    assert.doesNotMatch(same, /그녀|그 여자/);
+    assert.match(own, /그녀|그 여자/);
+    assert.equal(own.replace(/그녀|그 여자/g, '그'), same);
+  }
 });
 
 test('잘못된 취향은 기본값으로 돌아간다', () => {
@@ -107,7 +116,7 @@ test('완성 문구', () => {
 
 function sample(scene) {
   return { scene, name: '제인', seconds: 5160, phrases: [3, 0], panes: scene.panes.map((_, i) => {
-    const taste = all[i * 7 % 48];
+    const taste = all[i * 13 % 96];
     return { taste, lines: transmute(scene, taste).slice(...paneRange(scene, i)) };
   }) };
 }

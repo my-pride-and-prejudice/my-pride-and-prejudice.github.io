@@ -72,7 +72,8 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 .leaf-scroll, .text { overflow-anchor: none; }
 .wall, .exhibit { overflow-x: clip; }
 .picture { position: relative; height: var(--stage); }
-.corded::before { content: ""; position: absolute; left: 50%; bottom: calc(100% - 10px); width: 2px; height: 90px; background: #b99a54; box-shadow: 3px 3px 3px rgba(8, 18, 16, .4); }
+.corded::before { content: ""; position: absolute; left: calc(50% - 32px); bottom: calc(100% - 10px); box-sizing: border-box; width: 64px; height: 90px; border: solid #c9a75a; border-width: 0 4px; border-right-color: #c4586a; filter: drop-shadow(3px 3px 2px rgba(8, 18, 16, .4)); transition: border-color .5s; }
+.corded.same-cords::before { border-right-color: #c9a75a; }
 .canvases canvas { position: absolute; pointer-events: none; animation: hang .55s ease-out; }
 .canvases canvas.leaving { opacity: 0; transition: opacity .5s; animation: none; }
 @keyframes hang { from { opacity: 0; } }

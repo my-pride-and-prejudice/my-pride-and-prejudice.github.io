@@ -16,6 +16,7 @@ export function createPicture(root) {
       const { clientWidth: W, clientHeight: H } = root;
       if (!W || !H) return;
       root.classList.toggle('antique', taste.era === 'antique');
+      root.classList.toggle('same-cords', taste.pronoun === 'neutral');
       const inset = textInsets(taste, W, H);
       Object.assign(text.style, { left: `${inset.x}px`, right: `${inset.x}px`, top: `${inset.y}px`, bottom: `${inset.y}px` });
       const key = [taste.tone, taste.style, taste.unit, taste.era, W, H].join();

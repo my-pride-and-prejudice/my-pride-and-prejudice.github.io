@@ -1,24 +1,27 @@
-// 연성 엔진: 취향 다섯 개를 받아 번역문을 만든다. 브라우저와 서버가 함께 쓴다.
+// 연성 엔진: 취향 여섯 개를 받아 번역문을 만든다. 브라우저와 서버가 함께 쓴다.
 //
 // 번역 원고(front/data) 문법
 //   {해요체|하십시오체|반말}   말투
 //   [이름:조사]               호칭. 받침에 맞춰 조사를 고른다
 //   «원문 단위|미터법»         단위
+//   그녀, 그 여자             대명사. 셋 다 받침이 없어 '그'로 바꿔도 조사는 그대로다
 
 export const SWITCHES = [
-  { id: 'tone', name: '말투', part: '액자 틀', options: [
+  { id: 'tone', name: '말투', options: [
     { id: 'haeyo', label: '해요체' }, { id: 'hasipsio', label: '하십시오체' }, { id: 'banmal', label: '반말' }] },
-  { id: 'honor', name: '호칭', part: '명패', options: [
+  { id: 'honor', name: '호칭', options: [
     { id: 'title', label: '양·군 번역투' }, { id: 'name', label: '이름만' }] },
-  { id: 'style', name: '직역·의역', part: '모서리 장식', options: [
+  { id: 'style', name: '직역·의역', options: [
     { id: 'free', label: '의역' }, { id: 'literal', label: '직역' }] },
-  { id: 'unit', name: '단위', part: '안쪽 눈금', options: [
+  { id: 'unit', name: '단위', options: [
     { id: 'imperial', label: '마일·인치' }, { id: 'metric', label: '미터법' }] },
-  { id: 'era', name: '고어 느낌', part: '색과 낡기', options: [
+  { id: 'era', name: '고어 느낌', options: [
     { id: 'modern', label: '현대어' }, { id: 'antique', label: '고풍' }] },
+  { id: 'pronoun', name: '대명사 있유', options: [
+    { id: 'gendered', label: '그/그녀/그들' }, { id: 'neutral', label: '그/그/그들' }] },
 ];
 
-export const DEFAULT_TASTE = { tone: 'haeyo', honor: 'name', style: 'free', unit: 'imperial', era: 'modern' };
+export const DEFAULT_TASTE = { tone: 'haeyo', honor: 'name', style: 'free', unit: 'imperial', era: 'modern', pronoun: 'gendered' };
 
 const NAMES = {
   '베넷': { title: '베넷 씨', name: '베넷' },
@@ -55,6 +58,7 @@ export function normalizeTaste(input = {}) {
 export function renderLine(line, taste) {
   const tone = ['haeyo', 'hasipsio', 'banmal'].indexOf(taste.tone);
   return line
+    .replace(/그녀|그 여자/g, (she) => (taste.pronoun === 'neutral' ? '그' : she))
     .replace(/\{([^{}]*)\}/g, (all, body) => {
       const parts = body.split('|');
       if (parts.length !== 3) throw new Error(`말투는 세 갈래여야 합니다: ${all}`);
@@ -77,7 +81,7 @@ export const HOUSE = 2; // 이 자리(3번)는 독자의 취향과 상관없이 
 
 const ALL_TASTES = SWITCHES.reduce((list, s) => list.flatMap((t) => s.options.map((o) => ({ ...t, [s.id]: o.id }))), [{}]);
 // 독자의 취향에서 멀어지는 정도. 문체를 바꾼 선지를 먼저 쓰고, 말투나 호칭까지 바꾼 것은 모자랄 때만 쓴다
-const WEIGHT = { style: 1, era: 1.5, unit: 3, honor: 4, tone: 6 };
+const WEIGHT = { style: 1, era: 1.5, unit: 3, honor: 4, pronoun: 5, tone: 6 };
 
 /** 이 취향에 맞춰 결을 달리해 써 둔 선지들. 그런 원고가 없는 장면이면 빈 배열 */
 function crafted(scene, i, taste) {

@@ -12,13 +12,14 @@ const IDLE = 120_000; // 손을 놓은 지 2분이 지나면 시간을 세지 �
 const MARKS = ['①', '②', '③', '④', '⑤'];
 const $ = (id) => document.getElementById(id);
 
-// 연성하는 동안 고른 취향이 액자의 어느 부분이 되는지 하나씩 보여 준다
+// 고른 취향이 하나씩 액자가 되는 동안의 말. 어느 부분이 되는지는 알려 주지 않는다
 const CRAFT = {
-  tone: { haeyo: '해요체에 맞춰 틀을 둥글게 깎고 있어요.', hasipsio: '하십시오체에 맞춰 금박 틀을 반듯하게 짜고 있어요.', banmal: '반말에 맞춰 얇은 나무로 틀을 짜고 있어요.' },
-  honor: { title: '명패로 쓸 황동에 이름을 새기고 있어요.', name: '이름만 적을 쪽지를 손으로 쓰고 있어요.' },
-  style: { free: '의역답게 모서리에 덩굴을 올리고 있어요.', literal: '직역답게 모서리에 곧은 무늬를 새기고 있어요.' },
-  unit: { imperial: '안쪽에 인치 눈금을 긋고 있어요.', metric: '안쪽에 센티미터 눈금을 긋고 있어요.' },
-  era: { modern: '새 금빛을 입히고 마르기를 기다리고 있어요.', antique: '금빛을 바래고 종이를 누렇게 물들이고 있어요.' },
+  tone: { haeyo: '해요체답게 어딘가를 둥글게 깎고 있어요.', hasipsio: '하십시오체답게 무언가를 반듯하게 맞추고 있어요.', banmal: '반말답게 힘을 빼고 가볍게 짜고 있어요.' },
+  honor: { title: '양과 군을 빠뜨리지 않고 깍듯하게 새기고 있어요.', name: '이름만 편하게 적고 있어요.' },
+  style: { free: '의역답게 자유롭게 뻗어 나가는 중이에요.', literal: '직역답게 자를 대고 곧게 긋고 있어요.' },
+  unit: { imperial: '마일과 인치를 하나하나 세고 있어요.', metric: '미터법으로 다시 재고 있어요.' },
+  era: { modern: '오늘 만든 것처럼 반짝반짝 닦고 있어요.', antique: '이백 년쯤 묵은 것처럼 세월을 입히고 있어요.' },
+  pronoun: { gendered: '그와 그녀를 가려서 걸고 있어요.', neutral: '그와 그를 나란히 걸고 있어요.' },
 };
 
 export function clockText(seconds) {
@@ -163,7 +164,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
       : work.panes.every((q, i) => q.hung || i === work.now) ? '마지막 폭을 걸고 전시 열기' : '이 폭 걸기';
   }
 
-  // ── 액자 짜기: 다섯 취향이 차례로 액자가 되고, 원문도 한 문단씩 밝아진다 ──
+  // ── 액자 짜기: 여섯 취향이 차례로 액자가 되고, 원문도 한 문단씩 밝아진다 ──
   let craftStart = 0, craftTimer = 0;
   function showCraft() {
     const part = Math.min(0.999, (Date.now() - craftStart) / MAKING), { id } = SWITCHES[Math.floor(part * SWITCHES.length)];

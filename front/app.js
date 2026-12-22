@@ -33,7 +33,7 @@ const refusal = createRefusal({ onReturn: (id) => {
 for (const s of SWITCHES) {
   const choices = el('div', { className: 'choices' }, ...s.options.map((o) => el('label', {},
     el('input', { type: 'radio', name: s.id, value: o.id }), el('span', { textContent: o.label }))));
-  $('switches').append(el('fieldset', {}, el('legend', {}, s.name, el('small', { textContent: s.part })), choices));
+  $('switches').append(el('fieldset', {}, el('legend', {}, s.name), choices));
 }
 function showSwitches(values) {
   for (const input of $('switches').querySelectorAll('input')) input.checked = values[input.name] === input.value;
@@ -42,7 +42,7 @@ $('switches').addEventListener('change', (e) => {
   if (mode === 'work') return workshop.choose(e.target.name, e.target.value);
   taste = { ...taste, [e.target.name]: e.target.value };
   look();
-  if (e.target.name === 'unit' && !scene.hasUnits) say('이 장면에는 길이 단위가 나오지 않아 액자의 눈금만 바뀌었어요. 8장 진흙길 장면에서 글도 바뀌는 걸 볼 수 있어요.');
+  if (e.target.name === 'unit' && !scene.hasUnits) say('이 장면에는 길이 단위가 나오지 않아 글은 그대로예요. 대신 다른 데가 바뀌었는데, 찾으셨나요?');
 });
 
 for (const s of scenes) {

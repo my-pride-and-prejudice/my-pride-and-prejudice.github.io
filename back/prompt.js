@@ -7,7 +7,7 @@ const RULES = {
   style: { free: '뜻이 바로 와닿도록 우리말답게 푼다.', literal: '원문의 문장 구조와 어순을 되도록 살린다.' },
   unit: { imperial: '마일과 인치는 원문 단위 그대로 둔다.', metric: '마일과 인치는 어림한 킬로미터와 센티미터로 바꾼다.' },
   era: { modern: '오늘날 쓰는 말로 옮긴다.', antique: '예스러운 어휘와 문체로 옮긴다.' },
-  pronoun: { gendered: "대명사를 쓸 때 he는 '그', she는 '그녀'(고풍이면 '그 여자'), they는 '그들'로 옮긴다. 누구인지 헷갈리면 이름을 밝힌다.", neutral: "대명사를 쓸 때 he도 she도 똑같이 '그', they는 '그들'로 옮긴다. '그녀'나 '그 여자'는 쓰지 않는다. 누구인지 헷갈리면 이름을 밝힌다." },
+  pronoun: { gendered: "대명사를 쓸 때 he는 '그', she는 '그녀'(고풍이면 '그 여자'), they는 '그들'로 옮긴다. 누구인지 헷갈리면 이름을 밝힌다.", pride: "대명사를 쓸 때 he도 she도 똑같이 '그', they는 '그들'로 옮긴다. '그녀'나 '그 여자'는 쓰지 않는다. 누구인지 헷갈리면 이름을 밝힌다." },
 };
 
 const NAMES = 'Bennet 베넷, Bingley 빙리, Darcy 다아시, Hurst 허스트, Long 롱, Morris 모리스, Lucas 루카스, Netherfield Park 네더필드 파크, Lizzy 리지, Jane 제인, Lydia 리디아, Louisa 루이자, Miss Bingley 캐럴라인 빙리, Sir William 윌리엄 경';

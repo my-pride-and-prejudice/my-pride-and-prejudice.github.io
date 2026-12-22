@@ -18,7 +18,7 @@ export const SWITCHES = [
   { id: 'era', name: '고어 느낌', options: [
     { id: 'modern', label: '현대어' }, { id: 'antique', label: '고풍' }] },
   { id: 'pronoun', name: '대명사 있유', options: [
-    { id: 'gendered', label: '그/그녀' }, { id: 'neutral', label: '그/그/그들' }] },
+    { id: 'gendered', label: '그/그녀' }, { id: 'pride', label: '그/그/그들' }] },
 ];
 
 export const DEFAULT_TASTE = { tone: 'haeyo', honor: 'name', style: 'free', unit: 'imperial', era: 'modern', pronoun: 'gendered' };
@@ -58,7 +58,7 @@ export function normalizeTaste(input = {}) {
 export function renderLine(line, taste) {
   const tone = ['haeyo', 'hasipsio', 'banmal'].indexOf(taste.tone);
   return line
-    .replace(/그녀|그 여자/g, (she) => (taste.pronoun === 'neutral' ? '그' : she))
+    .replace(/그녀|그 여자/g, (she) => (taste.pronoun === 'pride' ? '그' : she))
     .replace(/\{([^{}]*)\}/g, (all, body) => {
       const parts = body.split('|');
       if (parts.length !== 3) throw new Error(`말투는 세 갈래여야 합니다: ${all}`);

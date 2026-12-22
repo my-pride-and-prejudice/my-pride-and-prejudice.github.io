@@ -51,7 +51,7 @@ test('단위를 바꾸면 마일과 인치가 사라진다', () => {
 });
 
 test('대명사를 같게 하면 그녀가 사라지고 조사는 그대로다', () => {
-  for (const scene of SCENES) for (const taste of all.filter((t) => t.pronoun === 'neutral')) {
+  for (const scene of SCENES) for (const taste of all.filter((t) => t.pronoun === 'pride')) {
     const same = transmute(scene, taste).join(), own = transmute(scene, { ...taste, pronoun: 'gendered' }).join();
     assert.doesNotMatch(same, /그녀|그 여자/);
     assert.match(own, /그녀|그 여자/);

@@ -1,0 +1,12 @@
+{
+  "name": "pride-and-prejudice-to-taste",
+  "version": "1.0.0",
+  "description": "내 취향대로 『오만과 편견』 연성기",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node back/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}

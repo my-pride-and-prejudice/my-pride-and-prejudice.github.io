@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 취향대로 『오만과 편견』 연성기</title>
+<meta name="description" content="말투, 호칭, 직역과 의역, 단위, 고어 느낌을 고르면 『오만과 편견』의 번역과 액자가 함께 바뀝니다.">
+<meta property="og:title" content="내 취향대로 『오만과 편견』 연성기">
+<meta property="og:description" content="취향 다섯 가지를 고르면 번역과 액자가 함께 바뀝니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='11' ry='13.5' fill='%23fdfcf7' stroke='%23c9962f' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Libre+Caslon+Text:ital@0;1&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="cornice">
+  <h1>내 취향대로 <span>『오만과 편견』 연성기</span></h1>
+  <form id="switches" class="switches" aria-label="취향 고르기"></form>
+  <div class="tools">
+    <div id="scenes" class="scenes" role="group" aria-label="장면 고르기"></div>
+    <p id="notice" class="notice" role="status"></p>
+    <button type="button" id="chance">취향 섞기</button>
+    <button type="button" id="share">이 취향 링크 복사</button>
+    <label class="both"><input type="checkbox" id="both"> 원문 함께 보기</label>
+  </div>
+  <form id="order" class="order" hidden>
+    <label for="orderText">한 줄 주문</label>
+    <input id="orderText" maxlength="60" placeholder="예: 판소리 사설처럼 구성지게" autocomplete="off">
+    <button>연성하기</button>
+  </form>
+</header>
+<main class="wall">
+  <section class="leaf" aria-label="영어 원문" lang="en">
+    <div class="leaf-scroll" id="original" tabindex="0"></div>
+  </section>
+  <section class="picture" id="picture" aria-label="내 취향 번역">
+    <div class="cords" aria-hidden="true"></div>
+    <div class="canvases" id="canvases" aria-hidden="true"></div>
+    <div class="text" id="translation" tabindex="0"></div>
+    <div class="plaque" id="plaque"></div>
+  </section>
+</main>
+<footer>
+  <p>원문은 1813년에 나온 퍼블릭 도메인 작품입니다. 의역·현대어판은 블로그 <a href="https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html">세계문학전집.txt</a>에 공개한 번역을 바탕으로 했고, 나머지 판은 클로드가 연성했습니다.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

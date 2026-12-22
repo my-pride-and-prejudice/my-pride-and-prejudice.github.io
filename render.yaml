@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: pride-and-prejudice-to-taste
+    name: my-pride-and-prejudice
     runtime: node
     plan: free
     buildCommand: npm install

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SWITCHES, DEFAULT_TASTE, normalizeTaste, transmute, diffWords } from '../front/engine.js';
-import { SCENES } from '../front/data/scenes.js';
+import { SCENES, paneRange } from '../front/data/scenes.js';
+import { PHRASES, duration, sentence } from '../front/phrases.js';
+import { encodeWork, decodeWork } from '../front/share.js';
 import { createServer } from '../back/server.js';
 
 function* tastes(i = 0, acc = {}) {
@@ -51,6 +53,45 @@ test('바뀐 낱말만 짚는다', () => {
   assert.deepEqual(diffWords('얘기 들었어요 정말', '얘기 들었어 정말'), [['얘기', false], ['들었어', true], ['정말', false]]);
 });
 
+test('폭을 이어 붙이면 장면 전체가 된다', () => {
+  for (const scene of SCENES) {
+    const last = scene.panes.length - 1;
+    assert.equal(paneRange(scene, 0)[0], 0);
+    assert.equal(paneRange(scene, last)[1], scene.en.length);
+  }
+});
+
+test('완성 문구', () => {
+  assert.ok(PHRASES.length >= 23);
+  assert.equal(new Set(PHRASES).size, PHRASES.length);
+  assert.equal(duration(5160), '1시간 26분');
+  assert.equal(duration(3600), '1시간');
+  assert.equal(duration(59), '59초');
+  assert.equal(sentence({ name: '제인', seconds: 5160, phrases: [1, 0] }), '제인님이 1시간 26분 동안 영어사전을 찾아가며, 자신의 취향을 녹여서, 제인님만의 『오만과 편견』을 연성하였습니다.');
+  assert.equal(sentence({ name: '', seconds: 60, phrases: [] }), '이름 없는 연성가님이 1분 동안 공들여 이름 없는 연성가님만의 『오만과 편견』을 연성하였습니다.');
+});
+
+function sample(scene) {
+  return { scene, name: '제인', seconds: 5160, phrases: [3, 0], panes: scene.panes.map((_, i) => {
+    const taste = all[i * 7 % 48];
+    return { taste, lines: transmute(scene, taste).slice(...paneRange(scene, i)) };
+  }) };
+}
+test('전시 링크로 고친 문장까지 되살아난다', async () => {
+  for (const scene of SCENES) {
+    const work = sample(scene);
+    work.panes[0].lines[1] = '내가 <b>고친</b> 문장';
+    assert.deepEqual(await decodeWork(await encodeWork(work)), work);
+  }
+});
+test('망가진 전시 링크는 열지 않고, 꾸민 값은 걸러 낸다', async () => {
+  await assert.rejects(decodeWork('abc'));
+  const work = sample(SCENES[1]);
+  work.phrases = [0, 999, 'x']; work.name = '가'.repeat(50); work.seconds = -5;
+  const back = await decodeWork(await encodeWork(work));
+  assert.deepEqual([back.phrases, back.name.length, back.seconds], [[0], 20, 0]);
+});
+
 async function withServer(options, run) {
   const server = createServer(options).listen(0);
   await new Promise((r) => server.once('listening', r));
@@ -63,22 +104,30 @@ test('서버: 화면을 내주고 front 밖의 파일은 내주지 않는다', (
   assert.equal((await fetch(base)).status, 200);
   assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);
   assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { live: false });
-  assert.equal((await post({ scene: 'ch1', order: '판소리처럼' })).status, 503);
+  assert.equal((await post({ scene: 'ch1', pane: 0 })).status, 503);
 }));
 
 test('서버: 주문을 검사하고, 같은 주문은 다시 묻지 않고, 너무 잦으면 막는다', async () => {
   let calls = 0;
   const ask = async (prompt, count) => { calls++; assert.match(prompt, /판소리/); return Array(count).fill('얼쑤'); };
   await withServer({ live: true, ask }, async (base, post) => {
-    assert.equal((await post({ scene: 'ch1', order: '' })).status, 400);
-    assert.equal((await post({ scene: 'ch1', order: '가'.repeat(61) })).status, 400);
-    for (let i = 0; i < 2; i++) assert.equal((await (await post({ scene: 'ch8', order: '판소리' })).json()).lines.length, 11);
+    assert.equal((await post({ scene: 'ch8' })).status, 400);
+    assert.equal((await post({ scene: 'ch8', pane: 3 })).status, 400);
+    assert.equal((await post({ scene: 'ch8', pane: 'length' })).status, 400);
+    assert.equal((await post({ scene: 'ch8', pane: 0, order: '가'.repeat(61) })).status, 400);
+    for (let i = 0; i < 2; i++) assert.equal((await (await post({ scene: 'ch8', pane: 2, order: '판소리' })).json()).lines.length, 3);
     assert.equal(calls, 1);
-    for (let i = 0; i < 4; i++) assert.equal((await post({ scene: 'ch8', order: `판소리 ${i}` })).status, 200);
-    assert.equal((await post({ scene: 'ch8', order: '판소리 끝' })).status, 429);
+    for (let i = 0; i < 19; i++) assert.equal((await post({ scene: 'ch8', pane: 0, order: `판소리 ${i}` })).status, 200);
+    assert.equal((await post({ scene: 'ch8', pane: 0, order: '판소리 끝' })).status, 429);
   });
 });
 
+test('서버: GitHub Pages에 올린 화면의 요청을 받는다', () => withServer({ live: true, ask: async (p, n) => Array(n).fill('네') }, async (base) => {
+  const res = await fetch(`${base}/api/transmute`, { method: 'OPTIONS' });
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get('access-control-allow-origin'), 'https://my-pride-and-prejudice.github.io');
+}));
+
 test('서버: 문단 수가 틀린 답은 버린다', () => withServer({ live: true, ask: async () => ['하나'] }, async (base, post) => {
-  assert.equal((await post({ scene: 'ch8', order: '짧게' })).status, 502);
+  assert.equal((await post({ scene: 'ch8', pane: 0 })).status, 502);
 }));

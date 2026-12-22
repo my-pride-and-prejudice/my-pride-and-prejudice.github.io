@@ -3,13 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { normalizeTaste, transmute } from '../front/engine.js';
-import { SCENES } from '../front/data/scenes.js';
+import { SCENES, paneRange } from '../front/data/scenes.js';
 import { buildPrompt } from './prompt.js';
 import { askGemini } from './gemini.js';
 
 const FRONT = fileURLToPath(new URL('../front', import.meta.url));
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png' };
-const PER_VISITOR = 5, PER_ALL = 60, WINDOW = 10 * 60_000; // 10분에 한 사람 5번, 모두 합쳐 60번
+const PER_VISITOR = 20, PER_ALL = 80, WINDOW = 10 * 60_000; // 10분에 한 사람 20폭, 모두 합쳐 80폭
+const FRONT_ORIGIN = 'https://my-pride-and-prejudice.github.io'; // 화면을 GitHub Pages에 둘 때 허락할 주소
 
 class UserError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
@@ -21,7 +22,7 @@ export function createServer({ ask = askGemini, live = Boolean(process.env.GEMIN
     const now = Date.now();
     hits = hits.filter((h) => now - h.at < WINDOW);
     if (hits.length >= PER_ALL || hits.filter((h) => h.ip === ip).length >= PER_VISITOR)
-      throw new UserError(429, '주문이 많이 밀렸어요. 10분쯤 뒤에 다시 해 주세요.');
+      throw new UserError(429, '연성 주문이 많이 밀렸어요. 10분쯤 뒤에 다시 해 주세요.');
     hits.push({ ip, at: now });
   }
 
@@ -33,23 +34,25 @@ export function createServer({ ask = askGemini, live = Boolean(process.env.GEMIN
     try { body = JSON.parse(raw); } catch { throw new UserError(400, '주문을 읽지 못했어요.'); }
     const scene = SCENES.find((s) => s.id === body?.scene);
     const text = typeof body?.order === 'string' ? body.order.trim() : '';
-    if (!scene || !text || text.length > 60) throw new UserError(400, '장면과 60자 이내의 주문이 필요해요.');
+    if (!scene || !Number.isInteger(body.pane) || !(body.pane in scene.panes)) throw new UserError(400, '어느 폭인지 알 수 없어요.');
+    if (text.length > 60) throw new UserError(400, '주문은 60자까지 적을 수 있어요.');
     const taste = normalizeTaste(body.taste);
+    const [from, to] = paneRange(scene, body.pane);
 
-    const key = JSON.stringify([scene.id, taste, text]);
+    const key = JSON.stringify([scene.id, body.pane, taste, text]);
     if (cache.has(key)) return cache.get(key);
     // 프록시 뒤에서는 이 머리말의 첫 값을 방문자로 본다. 꾸며 낼 수 있으므로 전체 한도(PER_ALL)를 함께 둔다
     limit((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim());
 
     let lines;
-    try { lines = await ask(buildPrompt(scene, taste, transmute(scene, taste), text), scene.en.length); }
+    try { lines = await ask(buildPrompt(scene, [from, to], taste, transmute(scene, taste).slice(from, to), text), to - from); }
     catch (err) {
       console.error(err.message);
       throw err.status === 429 ? new UserError(429, '오늘 쓸 수 있는 AI 사용량이 찼어요. 나중에 다시 해 주세요.') : new UserError(502, 'AI가 답하지 못했어요. 잠시 뒤 다시 해 주세요.');
     }
-    if (!Array.isArray(lines) || lines.length !== scene.en.length || lines.some((l) => typeof l !== 'string' || !l.trim()))
+    if (!Array.isArray(lines) || lines.length !== to - from || lines.some((l) => typeof l !== 'string' || !l.trim()))
       throw new UserError(502, '문단 수가 원문과 맞지 않아 버렸어요. 다시 연성해 주세요.');
-    if (cache.size >= 200) cache.delete(cache.keys().next().value);
+    if (cache.size >= 500) cache.delete(cache.keys().next().value);
     cache.set(key, lines);
     return lines;
   }
@@ -58,6 +61,11 @@ export function createServer({ ask = askGemini, live = Boolean(process.env.GEMIN
 
   return http.createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
+    if (req.url.startsWith('/api/')) {
+      res.setHeader('access-control-allow-origin', FRONT_ORIGIN);
+      res.setHeader('access-control-allow-headers', 'content-type');
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    }
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (pathname === '/api/status') return json(res, 200, { live });

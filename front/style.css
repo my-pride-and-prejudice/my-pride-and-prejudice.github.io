@@ -3,9 +3,10 @@
   --ink: #22302c; --ink-soft: #52625c;
   --wall: #35564f; --wall-stripe: #3b5e57;
   --accent: #7c2f2a;
-  --stage: clamp(480px, calc(100vh - 322px), 820px);
+  --stage: clamp(480px, calc(100vh - 326px), 820px);
   --serif: "Gowun Batang", "Nanum Myeongjo", serif;
 }
+[data-mode="work"] { --stage: clamp(420px, calc(100vh - 410px), 760px); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--wall); color: var(--ink); font-family: var(--serif); word-break: keep-all; }
@@ -19,7 +20,16 @@ button, input { font: inherit; color: inherit; }
   border-bottom: 6px solid var(--plaster-shade);
   box-shadow: inset 0 -3px 0 var(--plaster-lit), 0 3px 0 #8d988f, 0 14px 22px rgba(8, 18, 16, .45);
 }
-h1 { margin: 0 0 14px; font: 400 clamp(26px, 3.3vw, 42px)/1.2 "Song Myung", var(--serif); letter-spacing: -.01em; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 34px; margin-bottom: 14px; min-height: 54px; }
+.clock { margin: 0; padding: 6px 16px; border: 1px solid #7f8d85; background: var(--plaster-lit); font-size: 15px; }
+.clock b { font: 400 24px/1.2 "Libre Caslon Text", serif; font-variant-numeric: tabular-nums; margin-left: 8px; }
+.tabs { display: flex; gap: 22px; margin-right: auto; }
+.tabs button { padding: 4px 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 18px; color: var(--ink-soft); cursor: pointer; }
+.tabs button:hover { color: var(--accent); }
+.tabs button[aria-pressed="true"] { font-weight: 700; color: var(--ink); border-color: var(--ink); }
+body:not([data-mode="look"]) .look-only, body:not([data-mode="work"]) .work-only { display: none !important; }
+[data-mode="exhibit"] .switches, [data-mode="exhibit"] .tools { display: none; }
+h1 { margin: 0; font: 400 clamp(26px, 3.3vw, 42px)/1.2 "Song Myung", var(--serif); letter-spacing: -.01em; }
 h1 span { white-space: nowrap; }
 .switches { display: flex; flex-wrap: wrap; gap: 12px 26px; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -41,11 +51,6 @@ legend small { font-weight: 400; font-size: 13px; color: var(--ink-soft); margin
 .scenes button { border-bottom: 2px solid transparent; color: var(--ink-soft); }
 .scenes button[aria-pressed="true"] { color: var(--accent); font-weight: 700; border-color: var(--accent); }
 .both { display: none; font-size: 16px; }
-.order { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
-.order label { font-weight: 700; font-size: 15px; }
-.order input { flex: 0 1 380px; min-width: 0; padding: 7px 10px; border: 1px solid #7f8d85; background: #fff; }
-.order button { padding: 7px 18px; border: 0; background: var(--accent); color: #fff6ea; cursor: pointer; }
-.order button:disabled { opacity: .6; cursor: progress; }
 .notice { flex: 1 1 300px; margin: 0; font-size: 15px; line-height: 1.4; color: var(--accent); }
 
 /* 줄무늬 벽지 */
@@ -63,9 +68,9 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 
 /* 액자 */
 .leaf-scroll, .text { overflow-anchor: none; }
-.wall { overflow-x: clip; }
+.wall, .exhibit { overflow-x: clip; }
 .picture { position: relative; height: var(--stage); }
-.cords { position: absolute; left: 50%; bottom: calc(100% - 10px); width: 2px; height: 90px; background: #b99a54; box-shadow: 3px 3px 3px rgba(8, 18, 16, .4); }
+.corded::before { content: ""; position: absolute; left: 50%; bottom: calc(100% - 10px); width: 2px; height: 90px; background: #b99a54; box-shadow: 3px 3px 3px rgba(8, 18, 16, .4); }
 .canvases canvas { position: absolute; pointer-events: none; animation: hang .55s ease-out; }
 .canvases canvas.leaving { opacity: 0; transition: opacity .5s; animation: none; }
 @keyframes hang { from { opacity: 0; } }
@@ -79,7 +84,7 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 .text .en { display: none; }
 .text mark { background: none; color: inherit; animation: ink 3.2s ease-out; }
 @keyframes ink { 0%, 45% { color: #9b2f22; background: rgba(214, 165, 70, .34); } 100% { color: inherit; background: transparent; } }
-.antique .text { font-family: "Song Myung", var(--serif); font-size: 20px; line-height: 1.8; color: #35240f; }
+.picture.antique .text { font-family: "Song Myung", var(--serif); font-size: 20px; line-height: 1.8; color: #35240f; }
 .text.busy { opacity: .35; }
 
 .plaque { position: absolute; left: 50%; z-index: 1; white-space: nowrap; }
@@ -90,25 +95,74 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 }
 .plaque.brass::before, .plaque.brass::after { content: ""; position: absolute; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #7c581a 75%); }
 .plaque.brass::before { left: 13px; } .plaque.brass::after { right: 13px; }
-.antique .plaque.brass { filter: saturate(.55) brightness(.82); }
+.picture.antique .plaque.brass { filter: saturate(.55) brightness(.82); }
 .plaque.note {
   bottom: -30px; transform: translateX(-50%) rotate(-2.4deg); padding: 9px 26px 7px; font: 400 25px/1.2 "Nanum Pen Script", cursive; color: #1f3358;
   background: #fbf7e6; box-shadow: 2px 5px 9px rgba(8, 18, 16, .45);
 }
 .plaque.note::before { content: ""; position: absolute; top: -5px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e98a76, #8d2a1c 70%); box-shadow: 1px 3px 3px rgba(0, 0, 0, .35); }
-.antique .plaque.note { background: #e6d5a6; color: #4a3216; }
+.picture.antique .plaque.note { background: #e6d5a6; color: #4a3216; }
+
+.primary { padding: 10px 22px; border: 0; background: #7c2f2a; color: #fff3e2; cursor: pointer; font-size: 17px; }
+.primary:hover:not(:disabled) { background: #93382f; }
+.primary:disabled { background: #57685f; color: #dfe6de; cursor: default; }
+
+/* 연성하는 작업대 */
+.bench { height: var(--stage); display: flex; flex-direction: column; gap: 16px; }
+.bench .leaf { flex: 1; min-height: 0; height: auto; }
+.steps { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.steps button { width: 38px; height: 46px; border-radius: 50%; border: 2px solid #8fa89e; background: transparent; color: #dfe8e1; cursor: pointer; font: 400 16px "Libre Caslon Text", serif; }
+.steps button.hung { background: #fdfcf7; border: 5px solid #c9962f; color: #3a2706; }
+.steps button[aria-current] { outline: 3px solid #f0d78f; outline-offset: 3px; }
+.steps button:disabled { opacity: .5; cursor: default; }
+.easel .bench-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 12px; margin-top: 44px; }
+.order { color: #e6eee7; font-size: 15px; display: grid; gap: 4px; }
+.order input { width: min(320px, 80vw); padding: 9px 10px; border: 0; background: #fff; color: var(--ink); font-size: 16px; }
+.unmade .canvases { filter: grayscale(1) opacity(.82); }
+.unmade .canvases, .canvases { transition: filter .5s; }
+.text .guide { text-align: center; margin-top: 12%; }
+.line { margin-bottom: 1em; }
+.line p { margin: 0; opacity: .55; }
+.line.set p { opacity: 1; }
+.line-tools { display: flex; flex-wrap: wrap; gap: 2px 16px; font: 15px/1.5 "Gowun Batang", serif; }
+.line-tools button { background: none; border: 0; padding: 3px 0; color: #6b4a1a; border-bottom: 1px solid #b79c68; cursor: pointer; }
+.line-tools button:hover { color: #9b2f22; border-color: #9b2f22; }
+.line-tools button[aria-pressed="true"] { font-weight: 700; border-bottom: 2px solid currentColor; }
+.line textarea { width: 100%; resize: none; overflow: hidden; border: 1px solid #a98b52; background: rgba(255, 255, 255, .6); padding: 8px; font: inherit; color: inherit; line-height: inherit; }
+
+/* 전시 */
+.exhibit { max-width: 1320px; margin: 0 auto; padding: 56px clamp(16px, 5vw, 72px) 90px; text-align: center; }
+.verdict { max-width: 900px; margin: 0 auto 34px; color: #fbf3da; font: 400 clamp(22px, 2.7vw, 34px)/1.6 "Song Myung", var(--serif); text-wrap: balance; }
+.sign { max-width: 980px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 34px); background: var(--plaster); text-align: left; box-shadow: 0 8px 20px rgba(8, 18, 16, .4); }
+.sign > label { font-weight: 700; } .sign > label input { margin-left: 10px; width: min(260px, 60vw); padding: 8px 10px; border: 1px solid #7f8d85; background: #fff; }
+.sign fieldset { margin: 20px 0; } .sign legend { margin-bottom: 10px; font-size: 16px; }
+.phrases { display: flex; flex-wrap: wrap; gap: 8px; }
+.phrases label { position: relative; cursor: pointer; } .phrases input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.phrases span { display: block; padding: 6px 12px; border: 1px solid #93a098; background: var(--plaster-lit); font-size: 16px; }
+.phrases label:hover span { border-color: var(--ink); }
+.phrases input:checked + span { background: var(--ink); border-color: var(--ink); color: #f6f2e4; }
+.phrases input:focus-visible + span { outline: 3px solid #d9a93f; }
+.give { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.give button:not(.primary) { background: none; border: 0; border-bottom: 1px solid #93a098; padding: 5px 0; cursor: pointer; }
+.give button:not(.primary):hover { color: var(--accent); border-color: var(--accent); }
+.given { margin: 10px 0 0; min-height: 1.5em; color: var(--accent); }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 84px clamp(28px, 5vw, 72px); align-items: center; margin-top: 76px; text-align: left; }
+.gallery .text { -webkit-mask: none; mask: none; padding: 8px 2px; overflow: visible; }
 
 footer { padding: 18px clamp(20px, 5vw, 72px) 26px; background: #24403a; color: #cfdad2; font-size: 15px; line-height: 1.7; }
 footer p { margin: 0 auto; max-width: 1300px; } footer a { color: #f0d78f; }
 
 @media (max-width: 860px) {
-  :root { --stage: max(520px, 78vh); }
+  :root, [data-mode="work"] { --stage: max(520px, 78vh); }
   .leaf { display: none; } .both { display: block; }
   .cornice { padding: 16px 16px 12px; }
   .notice { order: 1; flex-basis: 100%; } .notice:empty { display: none; }
   .switches { gap: 10px 18px; } .choices span { padding: 7px 10px; font-size: 15px; }
   .wall { display: block; padding: 48px 14px 76px; }
-  .text, .antique .text { font-size: 17px; line-height: 1.75; }
+  .bench { height: auto; margin-bottom: 56px; } .bench .leaf { display: block; } .bench .leaf-scroll { height: auto; max-height: 34vh; }
+  .gallery { grid-template-columns: minmax(0, 1fr); } .exhibit { padding: 40px 14px 76px; }
+  .clock { width: 100%; padding: 4px 12px; } .clock b { font-size: 20px; }
+  .text, .picture.antique .text { font-size: 17px; line-height: 1.75; }
   .show-original .text .en { display: block; margin: 2px 0 0; font: 14px/1.55 "Libre Caslon Text", serif; color: #665c48; }
   .plaque.brass { font-size: 14px; padding: 6px 28px; } .plaque.note { font-size: 21px; }
 }

@@ -43,11 +43,11 @@ LLM이 번역을 잘하게 된 지금, 번역은 기본이고 남은 것은 취�
 짧게 해 보려면 **8장 진흙길 장면**(3폭, 적어도 3분)을 고르세요. 1장은 8폭이고 적어도 8분이 듭니다.
 
 1. 폭마다 다섯 취향을 모두 정하고 **이 폭 연성하기**를 누릅니다.
-2. 문장마다 고르거나 직접 고친 다음 **이 문장으로**를 눌러 정합니다. 오른쪽 위에 들인 시간이 쌓입니다.
+2. 시험지에서 문장마다 선지 다섯 개 가운데 하나를 고르거나 직접 씁니다. 정답은 없습니다. 고른 문장은 오른쪽 액자에 걸리고, 오른쪽 위에 들인 시간이 쌓입니다.
 
-   ![한 폭을 다듬는 화면](docs/images/screen-work.png)
+   ![시험지에서 번역을 고르는 화면](docs/images/screen-work.png)
 
-3. 모든 폭을 걸면 전시가 열립니다. 이름과 수식어를 골라 완성 문구를 만들고 카드 그림이나 링크로 나눕니다.
+3. 모든 폭을 걸면 전시가 열립니다. 선지 하나는 늘 번역가 양진혁의 번역인데, 몇 문장이 일치했는지 여기서 알 수 있습니다. 이름과 수식어를 골라 완성 문구를 만들고 카드 그림이나 링크로 나눕니다.
 
    ![완성 문구와 전시](docs/images/screen-exhibit.png)
 
@@ -62,7 +62,7 @@ npm test
 
 ### AI 연성 켜기
 
-키가 없으면 준비된 원고로만 연성합니다. Gemini를 연결하면 폭마다 AI가 새 문장을 연성하고, "판소리처럼" 같은 한 줄 주문도 쓸 수 있습니다. 실제 키로는 아직 시험하지 못했습니다.
+키가 없으면 준비된 선지로 연성합니다. Gemini를 연결하면 번역가의 선택을 뺀 네 선지를 AI가 새로 연성하고, "판소리처럼" 같은 한 줄 주문도 쓸 수 있습니다. 실제 키로는 아직 시험하지 못했습니다.
 
 - 내 컴퓨터: `GEMINI_API_KEY=키 npm start`
 - 배포: Render에서 이 저장소를 Blueprint로 연결하고 `GEMINI_API_KEY`를 환경 변수에 넣은 뒤, Render 주소를 `front/config.js`에 적습니다. 키는 저장소에 올리지 마세요.
@@ -78,7 +78,7 @@ front/            화면 (GitHub Pages에 올라가는 부분)
   share.js        완성한 판을 링크에 담기
   engine.js       취향대로 번역문 만들기
   frame.js        액자 그리기
-  data/           원문과 네 판의 번역 원고
+  data/           원문, 번역가의 번역, 네 판의 번역 원고
 back/             Gemini를 부르는 서버
 test/             자동 테스트
 docs/images/      시연 자료
@@ -89,5 +89,5 @@ retrospective.md  회고
 ## 글의 출처
 
 - 원문: Jane Austen, *Pride and Prejudice* (1813), 퍼블릭 도메인
-- 의역·현대어판: 블로그 [세계문학전집.txt](https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html)에 공개한 번역(양진혁·클로드)이 바탕
+- 번역가의 선택과 의역·현대어판: 블로그 [세계문학전집.txt](https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html)에 공개한 번역(양진혁·클로드)
 - 나머지 판: 클로드가 연성

@@ -108,7 +108,7 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 .primary:disabled { background: #57685f; color: #dfe6de; cursor: default; }
 
 /* 연성하는 작업대 */
-.bench { height: var(--stage); display: flex; flex-direction: column; gap: 16px; }
+.bench { height: calc(var(--stage) + 90px); display: flex; flex-direction: column; gap: 16px; }
 .bench .leaf { flex: 1; min-height: 0; height: auto; }
 .steps { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .steps button { width: 38px; height: 46px; border-radius: 50%; border: 2px solid #8fa89e; background: transparent; color: #dfe8e1; cursor: pointer; font: 400 16px "Libre Caslon Text", serif; }
@@ -116,23 +116,37 @@ body { background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wa
 .steps button[aria-current] { outline: 3px solid #f0d78f; outline-offset: 3px; }
 .steps button:disabled { opacity: .5; cursor: default; }
 .easel .bench-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 12px; margin-top: 44px; }
-.order { color: #e6eee7; font-size: 15px; display: grid; gap: 4px; }
+.order { max-width: 320px; color: #e6eee7; font-size: 15px; display: grid; gap: 4px; }
 .order input { width: min(320px, 80vw); padding: 9px 10px; border: 0; background: #fff; color: var(--ink); font-size: 16px; }
 .unmade .canvases { filter: grayscale(1) opacity(.82); }
 .unmade .canvases, .canvases { transition: filter .5s; }
 .text .guide { text-align: center; margin-top: 12%; }
-.line { margin-bottom: 1em; }
-.line p { margin: 0; opacity: .55; }
-.line.set p { opacity: 1; }
-.line-tools { display: flex; flex-wrap: wrap; gap: 2px 16px; font: 15px/1.5 "Gowun Batang", serif; }
-.line-tools button { background: none; border: 0; padding: 3px 0; color: #6b4a1a; border-bottom: 1px solid #b79c68; cursor: pointer; }
-.line-tools button:hover { color: #9b2f22; border-color: #9b2f22; }
-.line-tools button[aria-pressed="true"] { font-weight: 700; border-bottom: 2px solid currentColor; }
-.line textarea { width: 100%; resize: none; overflow: hidden; border: 1px solid #a98b52; background: rgba(255, 255, 255, .6); padding: 8px; font: inherit; color: inherit; line-height: inherit; }
+.text .blank { text-align: center; font-size: .82em; opacity: .7; border-bottom: 1px dashed currentColor; }
+[data-mode="work"] .wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 3.5vw, 56px); }
+
+/* 시험지 */
+.paper .leaf-scroll { font-family: var(--serif); font-size: 17px; line-height: 1.6; }
+.paper .leaf-scroll h2 { font: 700 19px/1.5 var(--serif); letter-spacing: 0; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #2b2720; }
+.paper p { text-indent: 0; }
+.rubric { font-weight: 700; }
+.question { padding: 14px 0 18px; border-bottom: 1px solid #cfc5aa; }
+.question:last-child { border: 0; }
+.passage { font: 16.5px/1.6 "Libre Caslon Text", Georgia, serif; }
+.options { display: grid; gap: 2px; margin-top: 8px; }
+.options label { position: relative; display: grid; grid-template-columns: 26px 1fr; padding: 6px 8px; cursor: pointer; }
+.options label:hover { background: #e9e1ca; }
+.options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.options i { font-style: normal; font-size: 18px; line-height: 1.5; }
+.options input:checked ~ i { color: #9b2f22; font-weight: 700; }
+.options input:checked ~ span { color: #7c2f2a; text-decoration: underline; text-decoration-color: #c98f86; text-underline-offset: 5px; }
+.options input:focus-visible ~ span { outline: 2px solid #b8860b; outline-offset: 2px; }
+.options .own { color: #5d5238; }
+.options textarea { margin: 2px 8px 0 34px; resize: vertical; border: 1px solid #a98b52; background: #fffdf5; padding: 8px; font: inherit; color: inherit; }
 
 /* 전시 */
 .exhibit { max-width: 1320px; margin: 0 auto; padding: 56px clamp(16px, 5vw, 72px) 90px; text-align: center; }
 .verdict { max-width: 900px; margin: 0 auto 34px; color: #fbf3da; font: 400 clamp(22px, 2.7vw, 34px)/1.6 "Song Myung", var(--serif); text-wrap: balance; }
+.agreement { margin: -18px auto 34px; color: #f0d78f; font-size: 19px; }
 .sign { max-width: 980px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 34px); background: var(--plaster); text-align: left; box-shadow: 0 8px 20px rgba(8, 18, 16, .4); }
 .sign > label { font-weight: 700; } .sign > label input { margin-left: 10px; width: min(260px, 60vw); padding: 8px 10px; border: 1px solid #7f8d85; background: #fff; }
 .sign fieldset { margin: 20px 0; } .sign legend { margin-bottom: 10px; font-size: 16px; }
@@ -158,8 +172,9 @@ footer p { margin: 0 auto; max-width: 1300px; } footer a { color: #f0d78f; }
   .cornice { padding: 16px 16px 12px; }
   .notice { order: 1; flex-basis: 100%; } .notice:empty { display: none; }
   .switches { gap: 10px 18px; } .choices span { padding: 7px 10px; font-size: 15px; }
-  .wall { display: block; padding: 48px 14px 76px; }
-  .bench { height: auto; margin-bottom: 56px; } .bench .leaf { display: block; } .bench .leaf-scroll { height: auto; max-height: 34vh; }
+  .wall, [data-mode="work"] .wall { display: block; padding: 48px 14px 76px; }
+  .easel .corded::before { height: 50px; }
+  .bench { height: auto; margin-bottom: 56px; } .bench .leaf { display: block; } .bench .leaf-scroll { height: auto; padding: 0 14px 0 20px; max-height: 76vh; }
   .gallery { grid-template-columns: minmax(0, 1fr); } .exhibit { padding: 40px 14px 76px; }
   .clock { width: 100%; padding: 4px 12px; } .clock b { font-size: 20px; }
   .text, .picture.antique .text { font-size: 17px; line-height: 1.75; }

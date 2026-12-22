@@ -3,25 +3,33 @@ import ch1fm from './ch1.free-modern.js';
 import ch1lm from './ch1.literal-modern.js';
 import ch1fa from './ch1.free-antique.js';
 import ch1la from './ch1.literal-antique.js';
+import ch1yang from './ch1.yang.js';
 import ch8en from './ch8.en.js';
 import ch8fm from './ch8.free-modern.js';
 import ch8lm from './ch8.literal-modern.js';
 import ch8fa from './ch8.free-antique.js';
 import ch8la from './ch8.literal-antique.js';
+import ch8yang from './ch8.yang.js';
 
 export const SCENES = [
   {
     id: 'ch1', label: '1장 전문', chapter: 'CHAPTER I.', hasUnits: false,
     panes: [2, 7, 5, 4, 5, 5, 5, 1], // 공들여 연성할 때 한 폭에 담는 문단 수
     plaque: { title: '베넷 씨와 베넷 부인, 빙리 군을 논하다', name: '베넷 부부, 빙리 얘기하는 중' },
-    en: ch1en,
+    en: ch1en, yang: ch1yang,
+    // 대사도 호칭도 없어 다섯 선지를 채우지 못하는 문단에 더해 둔 번역
+    spare: {
+      0: '돈 많은 총각이라면 당연히 아내를 찾고 있을 것이다. 세상 사람들은 모두 그렇게 믿는다.',
+      1: '그런 총각이 동네에 나타나면, 그가 무슨 생각을 하는지는 아무도 모른다. 하지만 동네 사람들은 그 믿음이 워낙 굳어서, 그를 벌써 어느 집 딸의 남편감으로 점찍어 둔다.',
+      8: '그 말이면 충분했다. 부인은 기다렸다는 듯 이야기를 시작했다.',
+    },
     ko: { 'free-modern': ch1fm, 'literal-modern': ch1lm, 'free-antique': ch1fa, 'literal-antique': ch1la },
   },
   {
     id: 'ch8', label: '8장 진흙길 장면', chapter: 'CHAPTER VIII.', hasUnits: true,
     panes: [4, 4, 3],
     plaque: { title: '엘리자베스 양의 진흙길, 다아시 군의 찬탄', name: '엘리자베스 눈이 더 반짝였다는 다아시' },
-    en: ch8en,
+    en: ch8en, yang: ch8yang,
     ko: { 'free-modern': ch8fm, 'literal-modern': ch8lm, 'free-antique': ch8fa, 'literal-antique': ch8la },
   },
 ];

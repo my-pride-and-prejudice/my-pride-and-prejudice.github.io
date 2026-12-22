@@ -25,7 +25,8 @@ export async function encodeWork(work) {
     s: work.scene.id, n: work.name, t: work.seconds, w: work.phrases,
     p: work.panes.map(({ taste, lines }, i) => {
       const base = transmute(work.scene, taste).slice(...paneRange(work.scene, i));
-      return [codeOf(taste), ...lines.map((l, k) => (l === base[k] ? 0 : l))]; // 원고와 같은 문장은 0으로 줄인다
+      const yang = work.scene.yang.slice(...paneRange(work.scene, i));
+      return [codeOf(taste), ...lines.map((l, k) => (l === yang[k] ? 3 : l === base[k] ? 0 : l))]; // 이미 있는 문장은 숫자로 줄인다
     }),
   };
   const bytes = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw'));
@@ -47,7 +48,8 @@ export async function decodeWork(text) {
     panes: data.p.map(([code, ...lines], i) => {
       const taste = tasteOf(String(code));
       const base = transmute(scene, taste).slice(...paneRange(scene, i));
-      return { taste, lines: base.map((b, k) => (typeof lines[k] === 'string' && lines[k].trim() ? lines[k].slice(0, 3000) : b)) };
+      const yang = scene.yang.slice(...paneRange(scene, i));
+      return { taste, lines: base.map((b, k) => (lines[k] === 3 ? yang[k] : typeof lines[k] === 'string' && lines[k].trim() ? lines[k].slice(0, 3000) : b)) };
     }),
   };
 }

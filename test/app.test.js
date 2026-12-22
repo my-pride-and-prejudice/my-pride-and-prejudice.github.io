@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SWITCHES, DEFAULT_TASTE, normalizeTaste, transmute, diffWords } from '../front/engine.js';
+import { SWITCHES, DEFAULT_TASTE, normalizeTaste, transmute, diffWords, fiveOptions, YANG } from '../front/engine.js';
 import { SCENES, paneRange } from '../front/data/scenes.js';
-import { PHRASES, duration, sentence } from '../front/phrases.js';
+import { PHRASES, duration, sentence, agreement } from '../front/phrases.js';
 import { encodeWork, decodeWork } from '../front/share.js';
 import { createServer } from '../back/server.js';
 
@@ -53,6 +53,22 @@ test('바뀐 낱말만 짚는다', () => {
   assert.deepEqual(diffWords('얘기 들었어요 정말', '얘기 들었어 정말'), [['얘기', false], ['들었어', true], ['정말', false]]);
 });
 
+test('어떤 취향이든 문장마다 서로 다른 선지가 다섯 개이고, 3번은 늘 번역가의 선택이다', () => {
+  for (const scene of SCENES) {
+    assert.equal(scene.yang.length, scene.en.length);
+    for (const taste of all) scene.en.forEach((_, i) => {
+      const five = fiveOptions(scene, i, taste);
+      assert.equal(new Set(five).size, 5, `${scene.id} ${i} ${five.join(' / ')}`);
+      assert.equal(five[YANG], scene.yang[i]);
+    });
+  }
+  const [scene] = SCENES;
+  const made = ['가', '나', '나', scene.yang[0]]; // 겹치거나 번역가의 것과 같은 후보는 버리고 채운다
+  const five = fiveOptions(scene, 0, DEFAULT_TASTE, made);
+  assert.ok(five.includes('가') && five.includes('나'));
+  assert.equal(new Set(five).size, 5);
+});
+
 test('폭을 이어 붙이면 장면 전체가 된다', () => {
   for (const scene of SCENES) {
     const last = scene.panes.length - 1;
@@ -81,6 +97,8 @@ test('전시 링크로 고친 문장까지 되살아난다', async () => {
   for (const scene of SCENES) {
     const work = sample(scene);
     work.panes[0].lines[1] = '내가 <b>고친</b> 문장';
+    work.panes[1].lines[2] = scene.yang[scene.panes[0] + 2];
+    assert.ok(agreement(work).same >= 1);
     assert.deepEqual(await decodeWork(await encodeWork(work)), work);
   }
 });
@@ -109,7 +127,7 @@ test('서버: 화면을 내주고 front 밖의 파일은 내주지 않는다', (
 
 test('서버: 주문을 검사하고, 같은 주문은 다시 묻지 않고, 너무 잦으면 막는다', async () => {
   let calls = 0;
-  const ask = async (prompt, count) => { calls++; assert.match(prompt, /판소리/); return Array(count).fill('얼쑤'); };
+  const ask = async (prompt, count) => { calls++; assert.match(prompt, /판소리/); return Array(count).fill(['얼', '쑤', '좋', '다']); };
   await withServer({ live: true, ask }, async (base, post) => {
     assert.equal((await post({ scene: 'ch8' })).status, 400);
     assert.equal((await post({ scene: 'ch8', pane: 3 })).status, 400);
@@ -122,12 +140,13 @@ test('서버: 주문을 검사하고, 같은 주문은 다시 묻지 않고, 너
   });
 });
 
-test('서버: GitHub Pages에 올린 화면의 요청을 받는다', () => withServer({ live: true, ask: async (p, n) => Array(n).fill('네') }, async (base) => {
+test('서버: GitHub Pages에 올린 화면의 요청을 받는다', () => withServer({ live: true, ask: async (p, n) => Array(n).fill(['네', '네', '네', '네']) }, async (base) => {
   const res = await fetch(`${base}/api/transmute`, { method: 'OPTIONS' });
   assert.equal(res.status, 204);
   assert.equal(res.headers.get('access-control-allow-origin'), 'https://my-pride-and-prejudice.github.io');
 }));
 
-test('서버: 문단 수가 틀린 답은 버린다', () => withServer({ live: true, ask: async () => ['하나'] }, async (base, post) => {
+test('서버: 문단 수나 후보 수가 틀린 답은 버린다', () => withServer({ live: true, ask: async (p, n) => (p.includes('한 줄로') ? Array(n).fill('하나') : [['하', '나', '둘', '셋']]) }, async (base, post) => {
+  assert.equal((await post({ scene: 'ch8', pane: 0, order: '한 줄로' })).status, 502);
   assert.equal((await post({ scene: 'ch8', pane: 0 })).status, 502);
 }));

@@ -72,6 +72,27 @@ export function transmute(scene, taste) {
   return scene.ko[`${taste.style}-${taste.era}`].map((line) => renderLine(line, taste));
 }
 
+// ── 5지선다 ──
+export const YANG = 2; // 번역가 양진혁의 번역은 늘 이 자리(3번)에 온다
+
+const ALL_TASTES = SWITCHES.reduce((list, s) => list.flatMap((t) => s.options.map((o) => ({ ...t, [s.id]: o.id }))), [{}]);
+// 독자의 취향에서 멀어지는 정도. 문체를 바꾼 선지를 먼저 쓰고, 말투나 호칭까지 바꾼 것은 모자랄 때만 쓴다
+const WEIGHT = { style: 1, era: 1.5, unit: 3, honor: 4, tone: 6 };
+
+/** i번째 문단의 선지 다섯 개. made는 AI가 연성한 후보이고, 모자라면 준비된 원고로 채운다. */
+export function fiveOptions(scene, i, taste, made = []) {
+  const yang = scene.yang[i], others = [];
+  const add = (text) => { if (others.length < 4 && text !== yang && !others.includes(text)) others.push(text); };
+  made.forEach(add);
+  const away = (t) => SWITCHES.reduce((sum, s) => sum + (t[s.id] === taste[s.id] ? 0 : WEIGHT[s.id]), 0);
+  for (const t of [...ALL_TASTES].sort((a, b) => away(a) - away(b))) add(renderLine(scene.ko[`${t.style}-${t.era}`][i], t));
+  if (scene.spare?.[i]) add(scene.spare[i]);
+  const turn = i % 4; // 취향에 가장 가까운 선지가 늘 1번에 오지 않게 돌린다
+  const options = [...others.slice(turn), ...others.slice(0, turn)];
+  options.splice(YANG, 0, yang);
+  return options;
+}
+
 /** 앞뒤 문장을 낱말로 견주어 [글, 새로 바뀐 말인가] 조각을 돌려준다. */
 export function diffWords(before, after) {
   const a = before.split(' '), b = after.split(' ');

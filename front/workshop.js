@@ -1,12 +1,13 @@
-// 나만의 판 연성하기: 한 폭씩 취향을 새로 정하고, 문장을 하나하나 고르고 다듬어 건다.
+// 나만의 판 연성하기: 한 폭씩 취향을 새로 정하고, 문장마다 선지 다섯 개에서 골라 건다.
 // 들인 품이 애착이 되도록 일부러 줄이지 않은 과정이다. 대신 빈 기다림은 두지 않는다.
-import { SWITCHES, normalizeTaste, transmute } from './engine.js';
+import { SWITCHES, normalizeTaste, fiveOptions } from './engine.js';
 import { paneRange } from './data/scenes.js';
 import { createPicture, el } from './picture.js';
 import { API_BASE } from './config.js';
 
 const MIN_SECONDS = 60; // 한 폭에 적어도 들여야 하는 시간
 const IDLE = 120_000; // 손을 놓은 지 2분이 지나면 시간을 세지 않는다
+const MARKS = ['①', '②', '③', '④', '⑤'];
 const $ = (id) => document.getElementById(id);
 
 export function clockText(seconds) {
@@ -22,7 +23,7 @@ export function createWorkshop({ say, onDone }) {
     .then((s) => { live = Boolean(s?.live); $('order').hidden = !live; }).catch(() => {});
 
   // ── 저장 ──
-  const key = () => `yeonseong-${scene.id}`;
+  const key = () => `yeonseong2-${scene.id}`;
   const blank = () => ({ now: 0, seconds: 0, panes: scene.panes.map(() => ({ taste: {}, order: '', lines: null, spent: 0, hung: false })) });
   function save() { try { localStorage.setItem(key(), JSON.stringify(work)); } catch { /* 저장이 막힌 브라우저에서는 이번 방문 동안만 남는다 */ } }
   function load() {
@@ -49,7 +50,6 @@ export function createWorkshop({ say, onDone }) {
 
   // ── 그리기 ──
   function render() {
-    const [from, to] = paneRange(scene, work.now);
     $('steps').replaceChildren(...work.panes.map((p, i) => {
       const reachable = p.hung || i === work.now || work.panes.slice(0, i).every((q) => q.hung);
       const b = el('button', { type: 'button', textContent: i + 1, disabled: !reachable, className: p.hung ? 'hung' : '', ariaLabel: `${i + 1}폭${p.hung ? ', 걸었음' : ''}` });
@@ -57,8 +57,7 @@ export function createWorkshop({ say, onDone }) {
       b.addEventListener('click', () => go(i));
       return el('li', {}, b);
     }));
-    $('benchOriginal').replaceChildren(el('h2', {}, scene.chapter), ...scene.en.slice(from, to).map((t) => el('p', { textContent: t })));
-    $('benchOriginal').scrollTop = 0;
+    $('paper').scrollTop = 0;
     $('orderText').value = pane().order;
     showSwitches(pane().taste);
     renderText();
@@ -74,54 +73,60 @@ export function createWorkshop({ say, onDone }) {
     picture.name(taste, `${work.now + 1}폭 / ${work.panes.length}폭`);
   }
 
-  function renderText() {
+  function renderText() { renderPaper(); renderPicture(); showActions(); }
+
+  // 왼쪽 시험지: 원문이 지문이고, 문장마다 선지가 다섯 개다
+  function renderPaper() {
+    const p = pane(), [from, to] = paneRange(scene, work.now);
+    $('paper').replaceChildren(
+      el('h2', {}, `제인 오스틴 영역 · ${scene.label.split(' ')[0]} 제${work.now + 1}폭`),
+      el('p', { className: 'rubric', textContent: p.lines ? '※ 원문을 읽고, 내 취향에 가장 가까운 번역을 고르시오. 정답은 없습니다.' : '※ 취향을 모두 정하고 연성하면 문장마다 선지 다섯 개가 나옵니다.' }),
+      ...scene.en.slice(from, to).map((en, i) => question(en, i, p.lines?.[i])),
+    );
+  }
+
+  function question(en, i, line) {
+    const box = el('section', { className: 'question' }, el('p', { className: 'passage', lang: 'en' }, el('b', { textContent: `${i + 1}. ` }), en));
+    if (!line) return box;
+    const pick = (value, text) => { line.pick = value; line.text = text; save(); renderPicture(i); showActions(); };
+    const list = el('div', { className: 'options', role: 'radiogroup', ariaLabel: `${i + 1}번 문장의 번역 고르기` });
+    line.options.forEach((text, k) => {
+      const input = el('input', { type: 'radio', name: `q${i}`, value: k, checked: line.pick === k });
+      input.addEventListener('change', () => pick(k, text));
+      list.append(el('label', {}, input, el('i', { textContent: MARKS[k] }), el('span', { textContent: text })));
+    });
+    // 주관식
+    const own = el('input', { type: 'radio', name: `q${i}`, value: 'own', checked: line.pick === 'own' });
+    const area = el('textarea', { value: line.own ?? '', maxLength: 3000, rows: 3, ariaLabel: `${i + 1}번 문장 직접 쓰기`, hidden: line.pick !== 'own' });
+    const write = () => {
+      line.own = area.value;
+      const text = area.value.replace(/\s+/g, ' ').trim();
+      pick(text ? 'own' : null, text || null);
+    };
+    own.addEventListener('change', () => { area.hidden = false; if (!area.value) area.value = line.text ?? ''; write(); area.focus(); });
+    for (const other of list.querySelectorAll('input')) other.addEventListener('change', () => { area.hidden = true; });
+    area.addEventListener('input', write);
+    list.append(el('label', { className: 'own' }, own, el('i', { textContent: '✎' }), el('span', { textContent: '직접 쓰기' })), area);
+    box.append(list);
+    return box;
+  }
+
+  // 오른쪽 액자: 고른 문장이 차례로 채워진다
+  function renderPicture(changed) {
     const p = pane(), left = missing();
-    picture.text.classList.toggle('busy', busy);
     if (!p.lines) {
       const guide = left.length
         ? `이 폭에 담을 취향을 정해 주세요. 남은 것은 ${left.map((s) => s.name).join(', ')}이에요.`
         : '취향을 다 정하셨어요. 왼쪽 원문을 읽어 보고 연성해 주세요.';
       picture.text.replaceChildren(el('p', { className: 'guide', textContent: busy ? '연성하고 있어요. 그동안 왼쪽 원문을 소리 내어 읽어 보세요.' : guide }));
-    } else {
-      picture.text.replaceChildren(...p.lines.map(renderLine));
+      return;
     }
-    showActions();
-  }
-
-  // 문장마다 고르거나 고친 다음 정해야 잉크가 마른다
-  function renderLine(line, i) {
-    const box = el('div', { className: `line${line.set ? ' set' : ''}` });
-    const text = el('p', { textContent: line.text });
-    const tools = el('div', { className: 'line-tools' });
-    const button = (label, onclick, pressed) => {
-      const b = el('button', { type: 'button', textContent: label });
-      if (pressed !== undefined) b.setAttribute('aria-pressed', pressed);
-      b.addEventListener('click', onclick);
-      tools.append(b);
-    };
-    const refresh = () => { save(); const next = renderLine(line, i); box.replaceWith(next); showActions(); return next; };
-    if (line.ai) for (const [label, value] of [['방금 연성한 문장', line.ai], ['준비된 원고', line.base]])
-      button(label, () => { line.text = value; line.set = false; refresh(); }, line.text === value);
-    button('고치기', () => {
-      const area = el('textarea', { value: line.text, maxLength: 3000, ariaLabel: `${i + 1}번째 문단 고치기` });
-      const grow = () => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; };
-      const done = el('button', { type: 'button', textContent: '다 고쳤어요' });
-      done.addEventListener('click', () => {
-        const value = area.value.replace(/\s+/g, ' ').trim();
-        if (value) { line.text = value; line.set = true; }
-        refresh();
-      });
-      area.addEventListener('input', grow);
-      box.replaceChildren(area, el('div', { className: 'line-tools' }, done));
-      grow(); area.focus();
-    });
-    if (!line.set) button('이 문장으로', () => {
-      line.set = true;
-      const next = refresh().nextElementSibling?.querySelector('.line-tools button:last-child');
-      next?.focus({ preventScroll: true });
-    });
-    box.append(text, tools);
-    return box;
+    const lines = p.lines.map((l, i) => (l.pick === null
+      ? el('p', { className: 'blank', textContent: `${i + 1}번 문장이 걸릴 자리` })
+      : el('p', {}, i === changed && l.pick !== 'own' ? el('mark', { textContent: l.text }) : l.text)));
+    picture.text.replaceChildren(...lines);
+    if (changed === undefined) picture.text.scrollTop = 0;
+    else picture.text.scrollTop = lines[changed].offsetTop - 60;
   }
 
   function showActions() {
@@ -135,9 +140,9 @@ export function createWorkshop({ say, onDone }) {
     const p = pane(), b = $('hang');
     b.hidden = !p.lines || Boolean(p.stale) || busy;
     if (b.hidden) return;
-    const open = p.lines.filter((l) => !l.set).length, wait = MIN_SECONDS - p.spent;
+    const open = p.lines.filter((l) => l.pick === null).length, wait = MIN_SECONDS - p.spent;
     b.disabled = open > 0 || wait > 0;
-    b.textContent = open ? `아직 정하지 않은 문장 ${open}개` : wait > 0 ? `${wait}초만 더 들여다봐 주세요`
+    b.textContent = open ? `아직 고르지 않은 문장 ${open}개` : wait > 0 ? `${wait}초만 더 들여다봐 주세요`
       : work.panes.every((q, i) => q.hung || i === work.now) ? '마지막 폭을 걸고 전시 열기' : '이 폭 걸기';
   }
 
@@ -155,8 +160,7 @@ export function createWorkshop({ say, onDone }) {
     busy = true; say(''); renderText();
     await status;
     const taste = normalizeTaste(p.taste);
-    const base = transmute(scene, taste).slice(from, to);
-    let ai = null, trouble = '';
+    let made = null, trouble = '';
     if (live) {
       try {
         const res = await fetch(`${API_BASE}/api/transmute`.replace(/^\//, ''), {
@@ -165,16 +169,16 @@ export function createWorkshop({ say, onDone }) {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        ai = data.lines;
+        made = data.lines;
       } catch (err) {
-        trouble = `${err instanceof TypeError ? 'AI 서버에 닿지 못했어요.' : err.message} 준비된 원고로 연성했으니 직접 고쳐서 이어 가셔도 돼요.`;
+        trouble = `${err instanceof TypeError ? 'AI 서버에 닿지 못했어요.' : err.message} 준비된 선지로 연성했으니 그대로 이어 가셔도 돼요.`;
       }
     }
     if (mine !== request) return;
     busy = false;
-    p.lines = base.map((b, i) => ({ base: b, ai: ai?.[i] ?? null, text: ai?.[i] ?? b, set: false }));
+    p.lines = Array.from({ length: to - from }, (_, i) => ({ options: fiveOptions(scene, from + i, taste, made?.[i]), pick: null, text: null }));
     save(); renderText(); say(trouble);
-    picture.text.scrollTop = 0;
+    $('paper').scrollTop = 0;
   }
   $('make').addEventListener('click', make);
 
@@ -203,7 +207,7 @@ export function createWorkshop({ say, onDone }) {
       work = load(); running = true; lastTouch = Date.now();
       render();
       const least = Math.ceil((scene.panes.length * MIN_SECONDS) / 60);
-      if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. 폭마다 취향을 새로 정하고 문장을 하나하나 골라 걸어요. 적어도 ${least}분은 들어요.`);
+      if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. 적어도 ${least}분은 들어요. 선지 가운데 하나는 늘 번역가의 선택인데, 몇 번인지는 전시에서 알려 드려요.`);
     },
     choose(id, value) {
       const p = pane();

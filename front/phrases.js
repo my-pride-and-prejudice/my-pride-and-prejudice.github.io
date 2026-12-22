@@ -44,3 +44,9 @@ export function sentence({ name, seconds, phrases }) {
   const how = phrases.length ? phrases.map((i) => PHRASES[i]).join(', ') : '공들여';
   return `${who}이 ${duration(seconds)} 동안 ${how}${phrases.length ? ',' : ''} ${who}만의 『오만과 편견』을 연성하였습니다.`;
 }
+
+/** 완성한 판에서 번역가의 번역과 똑같은 문장이 몇 개인가 */
+export function agreement(work) {
+  const lines = work.panes.flatMap((p) => p.lines);
+  return { same: lines.filter((l, i) => l === work.scene.yang[i]).length, all: lines.length };
+}

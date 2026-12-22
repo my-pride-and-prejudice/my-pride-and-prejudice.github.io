@@ -1,4 +1,4 @@
-// AI 연결부. 다른 모델로 바꾸려면 같은 모양의 함수(prompt, count) => Promise<string[]> 를 만들어 server.js에 끼우면 된다.
+// AI 연결부. 다른 모델로 바꾸려면 같은 모양의 함수(prompt, count) => Promise<string[][]> 를(문단마다 후보 네 개) 만들어 server.js에 끼우면 된다.
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 
 export async function askGemini(prompt, count) {
@@ -10,7 +10,7 @@ export async function askGemini(prompt, count) {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         responseMimeType: 'application/json',
-        responseSchema: { type: 'ARRAY', items: { type: 'STRING' }, minItems: count, maxItems: count },
+        responseSchema: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'STRING' }, minItems: 4, maxItems: 4 }, minItems: count, maxItems: count },
       },
     }),
   });

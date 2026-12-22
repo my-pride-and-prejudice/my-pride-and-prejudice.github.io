@@ -50,7 +50,7 @@ export function createServer({ ask = askGemini, live = Boolean(process.env.GEMIN
       console.error(err.message);
       throw err.status === 429 ? new UserError(429, '오늘 쓸 수 있는 AI 사용량이 찼어요. 나중에 다시 해 주세요.') : new UserError(502, 'AI가 답하지 못했어요. 잠시 뒤 다시 해 주세요.');
     }
-    if (!Array.isArray(lines) || lines.length !== to - from || lines.some((l) => typeof l !== 'string' || !l.trim()))
+    if (!Array.isArray(lines) || lines.length !== to - from || !lines.every((four) => Array.isArray(four) && four.length === 4 && four.every((l) => typeof l === 'string' && l.trim())))
       throw new UserError(502, '문단 수가 원문과 맞지 않아 버렸어요. 다시 연성해 주세요.');
     if (cache.size >= 500) cache.delete(cache.keys().next().value);
     cache.set(key, lines);

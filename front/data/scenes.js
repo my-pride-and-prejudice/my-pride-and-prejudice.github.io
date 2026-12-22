@@ -12,6 +12,10 @@ import ch8la from './ch8.literal-antique.js';
 import ch8yang from './ch8.yang.js';
 
 export const MIN_SECONDS = 60; // 한 폭에 적어도 들여야 하는 시간
+const PATIENCE = 23 * 60; // 엘리자베스가 참아 주는 한계. 이만큼 들이지 않고 끝내려 하면 거절당한다
+
+/** 전시에 걸 수 있는 가장 짧은 시간. 맛보기 장면에는 엘리자베스가 나서지 않는다 */
+export const leastSeconds = (scene) => (scene.trial ? scene.panes.length * MIN_SECONDS : PATIENCE);
 
 export const SCENES = [
   {
@@ -28,7 +32,7 @@ export const SCENES = [
     ko: { 'free-modern': ch1fm, 'literal-modern': ch1lm, 'free-antique': ch1fa, 'literal-antique': ch1la },
   },
   {
-    id: 'ch8', label: '8장 진흙길 장면', chapter: 'CHAPTER VIII.', hasUnits: true,
+    id: 'ch8', label: '8장 진흙길 장면', chapter: 'CHAPTER VIII.', hasUnits: true, trial: true,
     panes: [4, 4, 3],
     plaque: { title: '엘리자베스 양의 진흙길, 다아시 군의 찬탄', name: '엘리자베스 눈이 더 반짝였다는 다아시' },
     en: ch8en, yang: ch8yang,

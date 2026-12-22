@@ -1,7 +1,7 @@
 // 나만의 판 연성하기: 한 폭씩 취향을 새로 정하고, 문장마다 선지 다섯 개에서 골라 건다.
 // 들인 품이 애착이 되도록 일부러 줄이지 않은 과정이다. 대신 빈 기다림은 두지 않는다.
 import { SWITCHES, normalizeTaste, fiveOptions } from './engine.js';
-import { MIN_SECONDS, paneRange } from './data/scenes.js';
+import { MIN_SECONDS, leastSeconds, paneRange } from './data/scenes.js';
 import { createPicture, el } from './picture.js';
 import { call, server, ready } from './api.js';
 
@@ -14,7 +14,7 @@ export function clockText(seconds) {
   return [seconds / 3600, (seconds / 60) % 60, seconds % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
 }
 
-export function createWorkshop({ say, onDone }) {
+export function createWorkshop({ say, onDone, onRefused }) {
   const picture = createPicture($('benchPicture'));
   let scene, work, showSwitches;
   let running = false, busy = false, lastTouch = Date.now(), request = 0;
@@ -183,7 +183,15 @@ export function createWorkshop({ say, onDone }) {
   }
   $('make').addEventListener('click', make);
 
+  // 폭마다 고른 취향 가운데 가장 많은 쪽
+  const usualTaste = () => Object.fromEntries(SWITCHES.map(({ id }) => {
+    const picks = work.panes.map((p) => p.taste[id]);
+    return [id, picks.toSorted((a, b) => picks.filter((x) => x === b).length - picks.filter((x) => x === a).length)[0]];
+  }));
+
   $('hang').addEventListener('click', () => {
+    const last = work.panes.every((p, i) => p.hung || i === work.now);
+    if (last && work.seconds < leastSeconds(scene)) { save(); return onRefused({ scene: scene.id, seconds: work.seconds, taste: usualTaste() }); }
     pane().hung = true;
     const next = work.panes.findIndex((p) => !p.hung);
     if (next >= 0) return go(next);
@@ -207,8 +215,7 @@ export function createWorkshop({ say, onDone }) {
       request++; busy = false;
       work = load(); running = true; lastTouch = Date.now();
       render();
-      const least = Math.ceil((scene.panes.length * MIN_SECONDS) / 60);
-      if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. 적어도 ${least}분은 들어요.`);
+      if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. ${scene.trial ? `적어도 ${scene.panes.length}분은 들어요.` : '서두르지 마세요. 엘리자베스가 지켜보고 있어요.'}`);
     },
     choose(id, value) {
       const p = pane();

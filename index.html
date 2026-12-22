@@ -76,6 +76,26 @@
   <div class="gallery" id="gallery"></div>
 </main>
 
+<main class="exhibit" id="refusal" hidden>
+  <blockquote class="refusal" aria-live="polite">
+    <p id="refusalLine"></p>
+    <footer id="refusalBy"></footer>
+  </blockquote>
+  <div id="exiled" hidden>
+    <p class="hall-note">연성기에서 추방되었습니다. 다아시도 거절당한 다음 날 편지를 썼습니다.</p>
+    <form class="sign" id="letterForm">
+      <label for="letter">엘리자베스에게 보내는 편지</label>
+      <textarea id="letter" rows="7" maxlength="3000" placeholder="왜 그렇게 서둘렀는지, 이번에는 무엇에 공을 들일지 적어 주세요."></textarea>
+      <div class="give">
+        <button type="submit" id="sendLetter" class="primary"></button>
+        <button type="button" id="copyRefusal">이 거절 복사</button>
+        <span id="copied" role="status"></span>
+      </div>
+      <p class="hint">편지를 건네면 하던 폭으로 돌아갑니다. 편지는 어디에도 저장하거나 보내지 않아요.</p>
+    </form>
+  </div>
+</main>
+
 <main class="exhibit" id="hall" hidden>
   <h2 class="verdict">연성 전시실</h2>
   <p class="hall-note" id="hallNote" role="status"></p>

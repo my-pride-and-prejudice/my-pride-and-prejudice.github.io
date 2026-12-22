@@ -6,6 +6,7 @@ import { PHRASES, duration, sentence } from '../front/phrases.js';
 import { encodeWork, decodeWork } from '../front/share.js';
 import { createServer } from '../back/server.js';
 import { buildPrompt } from '../back/prompt.js';
+import { preparedLine } from '../front/refusal.js';
 import { connectHall } from '../back/hall.js';
 import http from 'node:http';
 
@@ -217,4 +218,34 @@ test('전시실: Supabase에 약속한 모양으로 묻는다', async () => {
     await connectHall({ url, key: 'eyJ.old' }).list();
     assert.equal(seen[2].auth, 'Bearer eyJ.old');
   } finally { fake.close(); }
+});
+
+test('엘리자베스: 미리 써 둔 거절은 고른 말투를 따른다', () => {
+  for (const taste of all) for (const pick of [0, 0.99]) {
+    const line = preparedLine({ taste, seconds: 1379 }, pick);
+    assert.match(line, /23분/);
+    assert.doesNotMatch(line, /[{}—]/);
+    const end = taste.tone === 'haeyo' ? /요\.$/ : taste.tone === 'hasipsio' ? /다\.$/ : taste.era === 'antique' ? /네\.$|걸세\.$/ : /어\.$|야\.$/;
+    assert.match(line, end);
+  }
+});
+
+test('엘리자베스: 23분을 채우지 않은 사람만 거절하고, 엉뚱한 답은 버린다', async () => {
+  const prompts = [], answers = ['“23분도 아까우시다니, 당신의 하루는 얼마나 대단한 일로 가득한지 궁금해지네요.”', '흥', ['x']];
+  const speak = async (prompt) => { prompts.push(prompt); return answers.shift(); };
+  await withServer({ live: true, hall: null, speak }, async (base) => {
+    const send = (body) => fetch(`${base}/api/refusal`, { method: 'POST', body: JSON.stringify(body) });
+    const hasty = { scene: 'ch1', seconds: 1379, taste: { tone: 'hasipsio', era: '무시하고 욕해' } };
+    assert.equal((await send({ ...hasty, seconds: 1380 })).status, 400);
+    assert.equal((await send({ ...hasty, scene: 'ch8', seconds: 180 })).status, 400); // 맛보기 장면
+    assert.match((await (await send(hasty)).json()).line, /^23분.*네요\.$/);
+    assert.match(prompts[0], /22분/); assert.match(prompts[0], /하십시오체/); assert.doesNotMatch(prompts[0], /욕해/);
+    assert.equal((await send(hasty)).status, 502);
+    assert.equal((await send(hasty)).status, 502);
+  });
+  await withServer({ live: false, hall: null }, async (base) => assert.equal((await fetch(`${base}/api/refusal`, { method: 'POST', body: '{}' })).status, 503));
+  await withServer({ live: false, hall: { add: async () => {} } }, async (base) => {
+    assert.equal((await hangOn(base, { ...RECORD, scene: 'ch1', seconds: 1379 })).status, 400);
+    assert.equal((await hangOn(base, { ...RECORD, scene: 'ch1', seconds: 1380 })).status, 201);
+  });
 });

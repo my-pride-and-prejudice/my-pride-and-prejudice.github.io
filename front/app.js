@@ -5,6 +5,7 @@ import { createWorkshop } from './workshop.js';
 import { createExhibit } from './exhibit.js';
 import { decodeWork } from './share.js';
 import { openHall } from './hall.js';
+import { createRefusal } from './refusal.js';
 import { API_BASE } from './config.js';
 import { server, ready } from './api.js';
 
@@ -19,7 +20,12 @@ let shown = null; // 지금 액자에 걸린 문단들
 
 const picture = createPicture($('picture'));
 const exhibit = createExhibit({ onBack: () => setMode('work'), onMine: () => { history.replaceState(null, '', location.pathname); setMode('work'); }, onHall: () => setMode('hall') });
-const workshop = createWorkshop({ say, onDone: (work) => { setMode('exhibit'); exhibit.open(work, true); } });
+const workshop = createWorkshop({ say, onDone: (work) => { setMode('exhibit'); exhibit.open(work, true); }, onRefused: (attempt) => { refusal.refuse(attempt); setMode('refusal'); } });
+const refusal = createRefusal({ onReturn: (id) => {
+  scene = SCENES.find((s) => s.id === id) ?? scene; shown = null;
+  setMode('work');
+  say('편지를 두 번 읽고 마음을 조금 고쳐먹었다고 합니다. 하던 폭부터 천천히 이어 가세요.');
+} });
 
 // ── 스위치: 구경할 때와 연성할 때 함께 쓴다 ──
 for (const s of SWITCHES) {
@@ -45,12 +51,13 @@ for (const s of SCENES) {
 }
 
 function setMode(next) {
-  mode = next;
+  mode = refusal.active() && next !== 'exhibit' ? 'refusal' : next; // 추방된 동안에는 남이 보낸 전시만 볼 수 있다
   document.body.dataset.mode = mode;
   $('look').hidden = mode !== 'look';
   $('work').hidden = mode !== 'work';
   $('exhibit').hidden = mode !== 'exhibit';
   $('hall').hidden = mode !== 'hall';
+  $('refusal').hidden = mode !== 'refusal';
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
   for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.scene === scene.id);
   say('');
@@ -60,6 +67,7 @@ function setMode(next) {
     history.replaceState(null, '', `?${new URLSearchParams({ mode: 'work', scene: scene.id })}`);
     workshop.open(scene, showSwitches);
   }
+  if (mode === 'refusal') { scrollTo(0, 0); refusal.show(); }
   if (mode === 'hall') { history.replaceState(null, '', '?mode=hall'); scrollTo(0, 0); openHall(); }
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setMode(b.dataset.mode));

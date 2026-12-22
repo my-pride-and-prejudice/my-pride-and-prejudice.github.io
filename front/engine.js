@@ -73,23 +73,27 @@ export function transmute(scene, taste) {
 }
 
 // ── 5지선다 ──
-export const YANG = 2; // 번역가 양진혁의 번역은 늘 이 자리(3번)에 온다
+export const HOUSE = 2; // 이 자리(3번)는 독자의 취향과 상관없이 늘 양진혁 번역의 문체다
 
 const ALL_TASTES = SWITCHES.reduce((list, s) => list.flatMap((t) => s.options.map((o) => ({ ...t, [s.id]: o.id }))), [{}]);
 // 독자의 취향에서 멀어지는 정도. 문체를 바꾼 선지를 먼저 쓰고, 말투나 호칭까지 바꾼 것은 모자랄 때만 쓴다
 const WEIGHT = { style: 1, era: 1.5, unit: 3, honor: 4, tone: 6 };
 
-/** i번째 문단의 선지 다섯 개. made는 AI가 연성한 후보이고, 모자라면 준비된 원고로 채운다. */
-export function fiveOptions(scene, i, taste, made = []) {
-  const yang = scene.yang[i], others = [];
-  const add = (text) => { if (others.length < 4 && text !== yang && !others.includes(text)) others.push(text); };
-  made.forEach(add);
+/**
+ * i번째 문단의 선지 다섯 개를 { text, ai }로 돌려준다.
+ * made는 AI가 지은 다섯 후보이고, 없거나 서로 겹치면 미리 써 둔 번역으로 채운다.
+ */
+export function fiveOptions(scene, i, taste, made) {
+  const house = made ? { text: made[HOUSE], ai: true } : { text: scene.yang[i], ai: false };
+  const others = [];
+  const add = (text, ai) => { if (others.length < 4 && text !== house.text && !others.some((o) => o.text === text)) others.push({ text, ai }); };
+  made?.forEach((text) => add(text, true));
   const away = (t) => SWITCHES.reduce((sum, s) => sum + (t[s.id] === taste[s.id] ? 0 : WEIGHT[s.id]), 0);
-  for (const t of [...ALL_TASTES].sort((a, b) => away(a) - away(b))) add(renderLine(scene.ko[`${t.style}-${t.era}`][i], t));
-  if (scene.spare?.[i]) add(scene.spare[i]);
+  for (const t of [...ALL_TASTES].sort((a, b) => away(a) - away(b))) add(renderLine(scene.ko[`${t.style}-${t.era}`][i], t), false);
+  if (scene.spare?.[i]) add(scene.spare[i], false);
   const turn = i % 4; // 취향에 가장 가까운 선지가 늘 1번에 오지 않게 돌린다
   const options = [...others.slice(turn), ...others.slice(0, turn)];
-  options.splice(YANG, 0, yang);
+  options.splice(HOUSE, 0, house);
   return options;
 }
 

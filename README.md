@@ -47,9 +47,15 @@ LLM이 번역을 잘하게 된 지금, 번역은 기본이고 남은 것은 취�
 
    ![시험지에서 번역을 고르는 화면](docs/images/screen-work.png)
 
-3. 모든 폭을 걸면 전시가 열립니다. 선지 하나는 늘 번역가 양진혁의 번역인데, 몇 문장이 일치했는지 여기서 알 수 있습니다. 이름과 수식어를 골라 완성 문구를 만들고 카드 그림이나 링크로 나눕니다.
+3. 모든 폭을 걸면 전시가 열립니다. 이름과 수식어를 골라 완성 문구를 만들고 카드 그림이나 링크로 나눕니다.
 
    ![완성 문구와 전시](docs/images/screen-exhibit.png)
+
+### 연성 전시실
+
+완성 화면에서 **연성 전시실에 걸기**를 누르면 이름, 들인 시간, 수식어가 저장되어 누구나 볼 수 있습니다. 별명을 쓰시길 권합니다. 무료 서버라 처음 열 때 1분쯤 걸릴 수 있고, 서버가 연결되지 않은 동안에는 전시실이 보이지 않습니다.
+
+![연성 전시실 예시 화면](docs/images/screen-hall.png)
 
 ### 내 컴퓨터에서 돌리기
 
@@ -60,12 +66,24 @@ npm start   # http://localhost:3000
 npm test
 ```
 
-### AI 연성 켜기
+### AI 연성과 전시실 켜기
 
-키가 없으면 준비된 선지로 연성합니다. Gemini를 연결하면 번역가의 선택을 뺀 네 선지를 AI가 새로 연성하고, "판소리처럼" 같은 한 줄 주문도 쓸 수 있습니다. 실제 키로는 아직 시험하지 못했습니다.
+키가 없으면 미리 써 둔 번역이 선지로 나옵니다. Gemini를 연결하면 선지를 AI가 그 자리에서 짓고, "판소리처럼" 같은 한 줄 주문도 쓸 수 있습니다. 실제 키로는 아직 시험하지 못했습니다.
 
-- 내 컴퓨터: `GEMINI_API_KEY=키 npm start`
-- 배포: Render에서 이 저장소를 Blueprint로 연결하고 `GEMINI_API_KEY`를 환경 변수에 넣은 뒤, Render 주소를 `front/config.js`에 적습니다. 키는 저장소에 올리지 마세요.
+전시실은 Supabase에 저장합니다. 셋 다 무료로 시작할 수 있고, 하나가 없어도 나머지는 돌아갑니다.
+
+1. **Supabase**: 프로젝트를 만들고 SQL Editor에서 [`back/supabase.sql`](back/supabase.sql)을 실행합니다.
+2. **Render**: 이 저장소를 Blueprint로 연결하고 아래 값을 환경 변수에 넣습니다.
+
+   | 이름 | 값 |
+   |---|---|
+   | `GEMINI_API_KEY` | Google AI Studio에서 만든 키 |
+   | `SUPABASE_URL` | Supabase 프로젝트 주소 |
+   | `SUPABASE_SECRET_KEY` | Supabase의 Secret key (`sb_secret_…`) |
+
+3. Render가 준 주소를 `front/config.js`에 적습니다.
+
+키는 서버의 환경 변수에만 두고 저장소에 올리지 마세요. 내 컴퓨터에서는 `.env.example`을 `.env`로 복사해 채우고 `node --env-file=.env back/server.js`로 켭니다.
 
 ## 4. github 폴더 구조
 
@@ -77,10 +95,19 @@ front/            화면을 움직이는 코드
   exhibit.js      전시, 완성 문구, 카드 그림
   phrases.js      수식어 30개
   share.js        완성한 판을 링크에 담기
+  hall.js         연성 전시실
+  api.js          Render 서버와 주고받기
+  config.js       Render 서버 주소
   engine.js       취향대로 번역문 만들기
   frame.js        액자 그리기
-  data/           원문, 번역가의 번역, 네 판의 번역 원고
-back/             Gemini를 부르는 서버
+  data/           원문, 블로그 번역, 네 판의 번역 원고
+back/             Render에서 도는 서버
+  server.js       요청 검사, 횟수 제한
+  prompt.js       번역 주문서
+  gemini.js       Gemini 부르기
+  hall.js         Supabase에 전시 기록 읽고 쓰기
+  supabase.sql    전시실 표 만들기
+render.yaml       Render 배포 설정
 test/             자동 테스트
 docs/images/      시연 자료
 PRD.md            기획
@@ -90,5 +117,5 @@ retrospective.md  회고
 ## 글의 출처
 
 - 원문: Jane Austen, *Pride and Prejudice* (1813), 퍼블릭 도메인
-- 번역가의 선택과 의역·현대어판: 블로그 [세계문학전집.txt](https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html)에 공개한 번역(양진혁·클로드)
+- 의역·현대어판: 블로그 [세계문학전집.txt](https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html)에 공개한 번역(양진혁·클로드)
 - 나머지 판: 클로드가 연성

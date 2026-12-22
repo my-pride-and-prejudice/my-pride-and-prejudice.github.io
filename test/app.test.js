@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SWITCHES, DEFAULT_TASTE, normalizeTaste, transmute, diffWords, fiveOptions, YANG } from '../front/engine.js';
+import { SWITCHES, DEFAULT_TASTE, normalizeTaste, transmute, diffWords, fiveOptions, HOUSE } from '../front/engine.js';
 import { SCENES, paneRange } from '../front/data/scenes.js';
-import { PHRASES, duration, sentence, agreement } from '../front/phrases.js';
+import { PHRASES, duration, sentence } from '../front/phrases.js';
 import { encodeWork, decodeWork } from '../front/share.js';
 import { createServer } from '../back/server.js';
+import { buildPrompt } from '../back/prompt.js';
+import { connectHall } from '../back/hall.js';
+import http from 'node:http';
 
 function* tastes(i = 0, acc = {}) {
   if (i === SWITCHES.length) { yield acc; return; }
@@ -53,20 +56,33 @@ test('바뀐 낱말만 짚는다', () => {
   assert.deepEqual(diffWords('얘기 들었어요 정말', '얘기 들었어 정말'), [['얘기', false], ['들었어', true], ['정말', false]]);
 });
 
-test('어떤 취향이든 문장마다 서로 다른 선지가 다섯 개이고, 3번은 늘 번역가의 선택이다', () => {
+test('AI가 없어도 어떤 취향이든 문장마다 서로 다른 선지가 다섯 개다', () => {
   for (const scene of SCENES) {
     assert.equal(scene.yang.length, scene.en.length);
     for (const taste of all) scene.en.forEach((_, i) => {
       const five = fiveOptions(scene, i, taste);
-      assert.equal(new Set(five).size, 5, `${scene.id} ${i} ${five.join(' / ')}`);
-      assert.equal(five[YANG], scene.yang[i]);
+      assert.equal(new Set(five.map((o) => o.text)).size, 5, `${scene.id} ${i}`);
+      assert.deepEqual(five[HOUSE], { text: scene.yang[i], ai: false });
     });
   }
+});
+
+test('AI가 지은 선지는 3번 자리를 지키고, 겹친 것만 미리 써 둔 번역으로 채워 표시한다', () => {
   const [scene] = SCENES;
-  const made = ['가', '나', '나', scene.yang[0]]; // 겹치거나 번역가의 것과 같은 후보는 버리고 채운다
+  const made = ['가', '나', '다', '나', '다'];
   const five = fiveOptions(scene, 0, DEFAULT_TASTE, made);
-  assert.ok(five.includes('가') && five.includes('나'));
-  assert.equal(new Set(five).size, 5);
+  assert.deepEqual(five[HOUSE], { text: '다', ai: true });
+  assert.equal(new Set(five.map((o) => o.text)).size, 5);
+  assert.deepEqual(five.filter((o) => o.ai).map((o) => o.text).sort(), ['가', '나', '다']);
+  assert.ok(fiveOptions(scene, 0, DEFAULT_TASTE, ['가', '나', '다', '라', '마']).every((o) => o.ai));
+});
+
+test('주문서에는 옮길 장면의 공개 번역이나 원고가 들어가지 않는다', () => {
+  for (const scene of SCENES) scene.panes.forEach((_, n) => {
+    const prompt = buildPrompt(scene, paneRange(scene, n), DEFAULT_TASTE, '');
+    const known = [...scene.yang, ...all.flatMap((taste) => transmute(scene, taste))].filter((l) => l.length > 20);
+    for (const line of known) assert.ok(!prompt.includes(JSON.stringify(line).slice(1, -1)), line);
+  });
 });
 
 test('폭을 이어 붙이면 장면 전체가 된다', () => {
@@ -98,7 +114,6 @@ test('전시 링크로 고친 문장까지 되살아난다', async () => {
     const work = sample(scene);
     work.panes[0].lines[1] = '내가 <b>고친</b> 문장';
     work.panes[1].lines[2] = scene.yang[scene.panes[0] + 2];
-    assert.ok(agreement(work).same >= 1);
     assert.deepEqual(await decodeWork(await encodeWork(work)), work);
   }
 });
@@ -118,17 +133,17 @@ async function withServer(options, run) {
   try { await run(base, post); } finally { server.close(); }
 }
 
-test('서버: 화면을 내주고 front 밖의 파일은 내주지 않는다', () => withServer({ live: false }, async (base, post) => {
+test('서버: 화면을 내주고 front 밖의 파일은 내주지 않는다', () => withServer({ live: false, hall: null }, async (base, post) => {
   assert.equal((await fetch(base)).status, 200);
   assert.equal((await fetch(`${base}/front/app.js`)).status, 200);
   for (const path of ['package.json', 'back/server.js', 'front/..%2fpackage.json', '..%2f..%2fetc/passwd']) assert.equal((await fetch(`${base}/${path}`)).status, 404, path);
-  assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { live: false });
+  assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { live: false, hall: false });
   assert.equal((await post({ scene: 'ch1', pane: 0 })).status, 503);
 }));
 
 test('서버: 주문을 검사하고, 같은 주문은 다시 묻지 않고, 너무 잦으면 막는다', async () => {
   let calls = 0;
-  const ask = async (prompt, count) => { calls++; assert.match(prompt, /판소리/); return Array(count).fill(['얼', '쑤', '좋', '다']); };
+  const ask = async (prompt, count) => { calls++; assert.match(prompt, /판소리/); return Array(count).fill(['얼', '쑤', '좋', '다', '네']); };
   await withServer({ live: true, ask }, async (base, post) => {
     assert.equal((await post({ scene: 'ch8' })).status, 400);
     assert.equal((await post({ scene: 'ch8', pane: 3 })).status, 400);
@@ -141,13 +156,65 @@ test('서버: 주문을 검사하고, 같은 주문은 다시 묻지 않고, 너
   });
 });
 
-test('서버: GitHub Pages에 올린 화면의 요청을 받는다', () => withServer({ live: true, ask: async (p, n) => Array(n).fill(['네', '네', '네', '네']) }, async (base) => {
+test('서버: GitHub Pages에 올린 화면의 요청을 받는다', () => withServer({ live: true, ask: async (p, n) => Array(n).fill(['네', '네', '네', '네', '네']) }, async (base) => {
   const res = await fetch(`${base}/api/transmute`, { method: 'OPTIONS' });
   assert.equal(res.status, 204);
   assert.equal(res.headers.get('access-control-allow-origin'), 'https://my-pride-and-prejudice.github.io');
 }));
 
-test('서버: 문단 수나 후보 수가 틀린 답은 버린다', () => withServer({ live: true, ask: async (p, n) => (p.includes('한 줄로') ? Array(n).fill('하나') : [['하', '나', '둘', '셋']]) }, async (base, post) => {
+test('서버: 문단 수나 후보 수가 틀린 답은 버린다', () => withServer({ live: true, ask: async (p, n) => (p.includes('한 줄로') ? Array(n).fill('하나') : [['하', '나', '둘', '셋', '넷']]) }, async (base, post) => {
   assert.equal((await post({ scene: 'ch8', pane: 0, order: '한 줄로' })).status, 502);
   assert.equal((await post({ scene: 'ch8', pane: 0 })).status, 502);
 }));
+
+const RECORD = { scene: 'ch8', name: '제인', seconds: 200, phrases: [3, 0] };
+const hangOn = (base, body) => fetch(`${base}/api/hall`, { method: 'POST', body: JSON.stringify(body) });
+
+test('전시실: 기록을 검사해 걸고, 너무 잦으면 막는다', async () => {
+  const works = [];
+  await withServer({ live: false, hall: { list: async () => works, add: async (w) => { works.unshift(w); } } }, async (base) => {
+    assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { live: false, hall: true });
+    const wrong = [null, { ...RECORD, scene: 'x' }, { ...RECORD, name: '가'.repeat(21) }, { ...RECORD, seconds: 179 }, { ...RECORD, seconds: 1e9 },
+      { ...RECORD, phrases: [0, 0] }, { ...RECORD, phrases: [999] }, { ...RECORD, phrases: 'length' }];
+    for (const body of wrong) assert.equal((await hangOn(base, body)).status, 400, JSON.stringify(body));
+    assert.equal((await hangOn(base, { ...RECORD, name: ' 제인\n\u202e ', id: 1 })).status, 201);
+    assert.deepEqual((await (await fetch(`${base}/api/hall`)).json()).works, [RECORD]); // 모르는 칸은 버린다
+    for (let i = 0; i < 4; i++) assert.equal((await hangOn(base, RECORD)).status, 201);
+    assert.equal((await hangOn(base, RECORD)).status, 429);
+  });
+});
+
+test('전시실: 없거나 멈춰도 화면은 열리고, 속사정은 밖에 알리지 않는다', async () => {
+  await withServer({ live: false, hall: null }, async (base) => assert.equal((await fetch(`${base}/api/hall`)).status, 503));
+  const broken = async () => { throw new Error('비밀 속사정'); };
+  await withServer({ live: false, hall: { list: broken, add: broken } }, async (base) => {
+    for (const res of [await fetch(`${base}/api/hall`), await hangOn(base, RECORD)]) {
+      assert.equal(res.status, 502);
+      assert.doesNotMatch(await res.text(), /비밀/);
+    }
+    assert.equal((await fetch(base)).status, 200);
+  });
+});
+
+test('전시실: Supabase에 약속한 모양으로 묻는다', async () => {
+  assert.equal(connectHall({ url: '', key: '' }), null);
+  const seen = [];
+  const fake = http.createServer(async (req, res) => {
+    let body = ''; for await (const c of req) body += c;
+    seen.push({ method: req.method, url: req.url, key: req.headers.apikey, auth: req.headers.authorization, body });
+    res.writeHead(req.method === 'POST' ? 201 : 200); res.end(req.method === 'POST' ? '' : '[]');
+  }).listen(0);
+  await new Promise((r) => fake.once('listening', r));
+  try {
+    const url = `http://127.0.0.1:${fake.address().port}/rest/v1/`; // 주소 뒤에 무엇이 붙어 있어도 된다
+    const hall = connectHall({ url, key: 'sb_secret_x' });
+    await hall.add(RECORD);
+    assert.deepEqual(await hall.list(), []);
+    await hall.list(); // 방금 본 목록은 다시 묻지 않는다
+    assert.equal(seen.length, 2);
+    assert.deepEqual([seen[0].method, seen[0].url, seen[0].key, seen[0].auth, JSON.parse(seen[0].body)], ['POST', '/rest/v1/works', 'sb_secret_x', undefined, RECORD]);
+    assert.match(seen[1].url, /^\/rest\/v1\/works\?select=.*order=created_at\.desc&limit=30$/);
+    await connectHall({ url, key: 'eyJ.old' }).list();
+    assert.equal(seen[2].auth, 'Bearer eyJ.old');
+  } finally { fake.close(); }
+});

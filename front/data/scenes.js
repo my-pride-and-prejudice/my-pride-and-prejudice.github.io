@@ -11,6 +11,8 @@ import ch8fa from './ch8.free-antique.js';
 import ch8la from './ch8.literal-antique.js';
 import ch8yang from './ch8.yang.js';
 
+export const MIN_SECONDS = 60; // 한 폭에 적어도 들여야 하는 시간
+
 export const SCENES = [
   {
     id: 'ch1', label: '1장 전문', chapter: 'CHAPTER I.', hasUnits: false,

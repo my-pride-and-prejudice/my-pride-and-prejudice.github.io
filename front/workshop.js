@@ -1,11 +1,11 @@
 // 나만의 판 연성하기: 한 폭씩 취향을 새로 정하고, 문장마다 선지 다섯 개에서 골라 건다.
 // 들인 품이 애착이 되도록 일부러 줄이지 않은 과정이다. 대신 빈 기다림은 두지 않는다.
 import { SWITCHES, normalizeTaste, fiveOptions } from './engine.js';
-import { paneRange } from './data/scenes.js';
+import { MIN_SECONDS, paneRange } from './data/scenes.js';
 import { createPicture, el } from './picture.js';
-import { API_BASE } from './config.js';
+import { call, server, ready } from './api.js';
 
-const MIN_SECONDS = 60; // 한 폭에 적어도 들여야 하는 시간
+const WAKE = 20_000; // 연성할 때 자고 있는 서버를 기다려 주는 시간. 넘으면 미리 써 둔 번역를 쓴다
 const IDLE = 120_000; // 손을 놓은 지 2분이 지나면 시간을 세지 않는다
 const MARKS = ['①', '②', '③', '④', '⑤'];
 const $ = (id) => document.getElementById(id);
@@ -17,10 +17,9 @@ export function clockText(seconds) {
 export function createWorkshop({ say, onDone }) {
   const picture = createPicture($('benchPicture'));
   let scene, work, showSwitches;
-  let running = false, busy = false, live = false, lastTouch = Date.now(), request = 0;
+  let running = false, busy = false, lastTouch = Date.now(), request = 0;
 
-  const status = fetch(`${API_BASE}/api/status`.replace(/^\//, '')).then((r) => (r.ok ? r.json() : null))
-    .then((s) => { live = Boolean(s?.live); $('order').hidden = !live; }).catch(() => {});
+  ready.then(() => { $('order').hidden = !server.ai; });
 
   // ── 저장 ──
   const key = () => `yeonseong2-${scene.id}`;
@@ -81,9 +80,13 @@ export function createWorkshop({ say, onDone }) {
     $('paper').replaceChildren(
       el('h2', {}, `제인 오스틴 영역 · ${scene.label.split(' ')[0]} 제${work.now + 1}폭`),
       el('p', { className: 'rubric', textContent: p.lines ? '※ 원문을 읽고, 내 취향에 가장 가까운 번역을 고르시오. 정답은 없습니다.' : '※ 취향을 모두 정하고 연성하면 문장마다 선지 다섯 개가 나옵니다.' }),
+      p.lines ? el('p', { className: 'maker', textContent: byAi(p) ? '선지는 구글 Gemini가 방금 지었습니다.' : '선지는 미리 써 둔 번역입니다.' }) : '',
       ...scene.en.slice(from, to).map((en, i) => question(en, i, p.lines?.[i])),
     );
   }
+
+  // 누가 지은 선지인지 헷갈리지 않게 밝힌다. 예전에 저장한 폭에는 ai 표시가 없다
+  const byAi = (p) => p.lines.some((l) => l.ai?.includes(true));
 
   function question(en, i, line) {
     const box = el('section', { className: 'question' }, el('p', { className: 'passage', lang: 'en' }, el('b', { textContent: `${i + 1}. ` }), en));
@@ -93,7 +96,8 @@ export function createWorkshop({ say, onDone }) {
     line.options.forEach((text, k) => {
       const input = el('input', { type: 'radio', name: `q${i}`, value: k, checked: line.pick === k });
       input.addEventListener('change', () => pick(k, text));
-      list.append(el('label', {}, input, el('i', { textContent: MARKS[k] }), el('span', { textContent: text })));
+      list.append(el('label', {}, input, el('i', { textContent: MARKS[k] }), el('span', { textContent: text }),
+        byAi(pane()) && !line.ai[k] ? el('small', { textContent: '미리 써 둔 번역' }) : ''));
     });
     // 주관식
     const own = el('input', { type: 'radio', name: `q${i}`, value: 'own', checked: line.pick === 'own' });
@@ -158,25 +162,22 @@ export function createWorkshop({ say, onDone }) {
     p.order = $('orderText').value.trim();
     p.lines = null; p.stale = false; p.hung = false;
     busy = true; say(''); renderText();
-    await status;
+    await Promise.race([ready, new Promise((r) => setTimeout(r, WAKE))]);
     const taste = normalizeTaste(p.taste);
     let made = null, trouble = '';
-    if (live) {
+    if (server.ai) {
       try {
-        const res = await fetch(`${API_BASE}/api/transmute`.replace(/^\//, ''), {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ scene: scene.id, pane: work.now, taste, order: p.order }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        made = data.lines;
+        made = (await call('transmute', { scene: scene.id, pane: work.now, taste, order: p.order })).lines;
       } catch (err) {
-        trouble = `${err instanceof TypeError ? 'AI 서버에 닿지 못했어요.' : err.message} 준비된 선지로 연성했으니 그대로 이어 가셔도 돼요.`;
+        trouble = `${err.message} 미리 써 둔 번역으로 선지를 냈으니 그대로 이어 가셔도 돼요.`;
       }
     }
     if (mine !== request) return;
     busy = false;
-    p.lines = Array.from({ length: to - from }, (_, i) => ({ options: fiveOptions(scene, from + i, taste, made?.[i]), pick: null, text: null }));
+    p.lines = Array.from({ length: to - from }, (_, i) => {
+      const five = fiveOptions(scene, from + i, taste, made?.[i]);
+      return { options: five.map((o) => o.text), ai: five.map((o) => o.ai), pick: null, text: null };
+    });
     save(); renderText(); say(trouble);
     $('paper').scrollTop = 0;
   }
@@ -207,7 +208,7 @@ export function createWorkshop({ say, onDone }) {
       work = load(); running = true; lastTouch = Date.now();
       render();
       const least = Math.ceil((scene.panes.length * MIN_SECONDS) / 60);
-      if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. 적어도 ${least}분은 들어요. 선지 가운데 하나는 늘 번역가의 선택인데, 몇 번인지는 전시에서 알려 드려요.`);
+      if (!work.seconds) say(`모두 ${scene.panes.length}폭이에요. 적어도 ${least}분은 들어요.`);
     },
     choose(id, value) {
       const p = pane();

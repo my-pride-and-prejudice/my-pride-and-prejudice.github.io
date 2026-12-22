@@ -20,6 +20,7 @@
     <nav class="tabs" aria-label="보는 방식">
       <button type="button" data-mode="look">구경하기</button>
       <button type="button" data-mode="work">나만의 판 연성하기</button>
+      <button type="button" data-mode="hall" id="hallTab" hidden>연성 전시실</button>
     </nav>
     <p id="clock" class="clock" hidden><small>연성에 들인 시간</small> <b role="timer"></b></p>
   </div>
@@ -58,24 +59,31 @@
 
 <main class="exhibit" id="exhibit" hidden>
   <p class="verdict" id="verdict"></p>
-  <p class="agreement" id="agreement"></p>
   <form class="sign" id="sign">
     <label>이름 <input id="who" maxlength="20" placeholder="이름 없는 연성가" autocomplete="nickname"></label>
     <fieldset><legend>어떻게 연성하셨나요? <small>여러 개를 고를 수 있고, 고른 차례대로 이어져요</small></legend><div id="phrases" class="phrases"></div></fieldset>
     <div class="give">
       <button type="button" id="saveCard" class="primary">카드 그림 저장</button>
+      <button type="button" id="toHall" class="primary" hidden>연성 전시실에 걸기</button>
       <button type="button" id="copyText">문구 복사</button>
       <button type="button" id="copyLink">전시 링크 복사</button>
       <button type="button" id="backToBench">더 다듬기</button>
     </div>
+    <p id="hallHint" class="hint" hidden>전시실에 걸면 이름, 들인 시간, 수식어가 저장되고 누구나 볼 수 있어요. 별명을 쓰시길 권해요.</p>
     <p id="given" class="given" role="status"></p>
   </form>
   <button type="button" id="mineToo" class="primary" hidden>나도 연성하기</button>
   <div class="gallery" id="gallery"></div>
 </main>
 
+<main class="exhibit" id="hall" hidden>
+  <h2 class="verdict">연성 전시실</h2>
+  <p class="hall-note" id="hallNote" role="status"></p>
+  <ul class="works" id="works"></ul>
+</main>
+
 <footer>
-  <p>원문은 1813년에 나온 퍼블릭 도메인 작품입니다. 번역가의 선택과 의역·현대어 원고는 블로그 <a href="https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html">세계문학전집.txt</a>에 공개한 양진혁의 번역에서 가져왔고, 나머지 원고는 클로드가 연성했습니다.</p>
+  <p>원문은 1813년에 나온 퍼블릭 도메인 작품입니다. 의역·현대어 원고는 블로그 <a href="https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html">세계문학전집.txt</a>에 공개한 양진혁의 번역에서 가져왔고, 나머지 원고는 클로드가 연성했습니다. AI가 연결되어 있을 때 '나만의 판 연성하기'의 선지는 구글 Gemini가 그 자리에서 짓습니다.</p>
 </footer>
 <script type="module" src="front/app.js"></script>
 </body>

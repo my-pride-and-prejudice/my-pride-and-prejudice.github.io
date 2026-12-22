@@ -4,6 +4,9 @@ import { createPicture, el } from './picture.js';
 import { createWorkshop } from './workshop.js';
 import { createExhibit } from './exhibit.js';
 import { decodeWork } from './share.js';
+import { openHall } from './hall.js';
+import { API_BASE } from './config.js';
+import { server, ready } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const say = (message) => { $('notice').textContent = message; };
@@ -11,11 +14,11 @@ const say = (message) => { $('notice').textContent = message; };
 const query = new URLSearchParams(location.search);
 let taste = normalizeTaste(Object.fromEntries(query));
 let scene = SCENES.find((s) => s.id === query.get('scene')) ?? SCENES[0];
-let mode = query.get('mode') === 'work' ? 'work' : 'look';
+let mode = ['work', 'hall'].includes(query.get('mode')) ? query.get('mode') : 'look';
 let shown = null; // 지금 액자에 걸린 문단들
 
 const picture = createPicture($('picture'));
-const exhibit = createExhibit({ onBack: () => setMode('work'), onMine: () => { history.replaceState(null, '', location.pathname); setMode('work'); } });
+const exhibit = createExhibit({ onBack: () => setMode('work'), onMine: () => { history.replaceState(null, '', location.pathname); setMode('work'); }, onHall: () => setMode('hall') });
 const workshop = createWorkshop({ say, onDone: (work) => { setMode('exhibit'); exhibit.open(work, true); } });
 
 // ── 스위치: 구경할 때와 연성할 때 함께 쓴다 ──
@@ -47,6 +50,7 @@ function setMode(next) {
   $('look').hidden = mode !== 'look';
   $('work').hidden = mode !== 'work';
   $('exhibit').hidden = mode !== 'exhibit';
+  $('hall').hidden = mode !== 'hall';
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
   for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.scene === scene.id);
   say('');
@@ -56,6 +60,7 @@ function setMode(next) {
     history.replaceState(null, '', `?${new URLSearchParams({ mode: 'work', scene: scene.id })}`);
     workshop.open(scene, showSwitches);
   }
+  if (mode === 'hall') { history.replaceState(null, '', '?mode=hall'); scrollTo(0, 0); openHall(); }
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setMode(b.dataset.mode));
 
@@ -140,6 +145,10 @@ document.fonts?.addEventListener('loadingdone', () => {
   if (mode === 'work') workshop.redraw(true);
   if (mode === 'exhibit') exhibit.redraw();
 });
+
+// ── 연성 전시실: 서버 주소가 있으면 문을 보여 두고, 서버가 전시실이 없다고 답하면 숨긴다 ──
+$('hallTab').hidden = !API_BASE;
+ready.then((answered) => { if (answered) $('hallTab').hidden = !server.hall; });
 
 // ── 시작: 남이 보낸 전시 링크면 전시부터 연다 ──
 async function start() {

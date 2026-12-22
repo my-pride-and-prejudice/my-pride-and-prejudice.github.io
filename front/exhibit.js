@@ -1,14 +1,15 @@
 // 완성한 폭들을 벽에 걸고, 완성 문구와 카드 그림을 만든다.
 import { createPicture, el } from './picture.js';
 import { drawFrame, textInsets } from './frame.js';
-import { PHRASES, sentence, agreement } from './phrases.js';
+import { PHRASES, sentence } from './phrases.js';
 import { encodeWork } from './share.js';
 import { clockText } from './workshop.js';
+import { call, server, ready } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const HOME = 'my-pride-and-prejudice.github.io';
 
-export function createExhibit({ onBack, onMine }) {
+export function createExhibit({ onBack, onMine, onHall }) {
   let work, pictures = [];
   const given = (message) => { $('given').textContent = message; };
 
@@ -25,8 +26,6 @@ export function createExhibit({ onBack, onMine }) {
   $('backToBench').addEventListener('click', onBack);
   $('mineToo').addEventListener('click', onMine);
 
-  const agreed = () => { const { same, all } = agreement(work); return `번역가 양진혁의 선택과 ${all}문장 가운데 ${same}문장 일치`; };
-
   function announce() {
     $('verdict').textContent = sentence(work);
     given('');
@@ -38,7 +37,7 @@ export function createExhibit({ onBack, onMine }) {
     try { await navigator.clipboard.writeText(text); given(done); }
     catch { given('복사하지 못했어요. 브라우저의 복사 권한을 확인해 주세요.'); }
   }
-  $('copyText').addEventListener('click', () => copy(`${sentence(work)}\n${agreed()}\nhttps://${HOME}`, '문구를 복사했어요.'));
+  $('copyText').addEventListener('click', () => copy(`${sentence(work)}\nhttps://${HOME}`, '문구를 복사했어요.'));
   $('copyLink').addEventListener('click', async () => copy(await link(), '전시 링크를 복사했어요. 고친 문장까지 담겨 있어서 주소가 길어요.'));
   $('saveCard').addEventListener('click', async () => {
     const blob = await new Promise((r) => card().toBlob(r, 'image/png'));
@@ -46,6 +45,30 @@ export function createExhibit({ onBack, onMine }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     given('카드 그림을 저장했어요.');
+  });
+
+  // ── 연성 전시실에 걸기: 누른 사람의 기록만 저장한다 ──
+  const record = () => ({ scene: work.scene.id, name: work.name, seconds: work.seconds, phrases: work.phrases });
+  const LAST = 'yeonseong-hung';
+  function showHall() {
+    let last = null;
+    try { last = localStorage.getItem(LAST); } catch { /* 저장이 막혀 있으면 넘어간다 */ }
+    const { scene, seconds } = record(), hung = last === `${scene} ${seconds}`; // 같은 작품은 한 번만 건다
+    $('toHall').hidden = !server.hall;
+    $('toHall').disabled = hung;
+    $('toHall').textContent = hung ? '전시실에 걸었어요' : '연성 전시실에 걸기';
+    $('hallHint').hidden = !server.hall || hung;
+  }
+  $('toHall').addEventListener('click', async () => {
+    $('toHall').disabled = true;
+    given('전시실에 거는 중이에요.');
+    const data = record();
+    try {
+      await call('hall', data);
+      try { localStorage.setItem(LAST, `${data.scene} ${data.seconds}`); } catch { /* 저장이 막혀 있으면 넘어간다 */ }
+      onHall();
+    } catch (err) { given(err.message); }
+    showHall();
   });
 
   /** 1200×1200 카드: 첫 폭의 액자에 완성 문구를 건다 */
@@ -56,7 +79,7 @@ export function createExhibit({ onBack, onMine }) {
     drawFrame(frame, taste, W, H);
     const dpr = frame.width / (W + 88);
     ctx.drawImage(frame, (S - W) / 2 - 44, 80 - 44, frame.width / dpr, frame.height / dpr);
-    const inset = textInsets(taste, W, H), width = W - inset.x * 2, height = H - inset.y * 2 - 100;
+    const inset = textInsets(taste, W, H), width = W - inset.x * 2, height = H - inset.y * 2;
     ctx.fillStyle = '#2a2013'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let size = 58, lines;
     do {
@@ -66,9 +89,7 @@ export function createExhibit({ onBack, onMine }) {
         if (ctx.measureText(next).width <= width) lines[lines.length - 1] = next; else lines.push(word);
       }
     } while (size > 18 && lines.length * size * 1.6 > height);
-    lines.forEach((l, i) => ctx.fillText(l, S / 2, 50 + H / 2 + (i - (lines.length - 1) / 2) * size * 1.6));
-    ctx.fillStyle = '#7c2f2a'; ctx.font = '27px "Gowun Batang", serif';
-    ctx.fillText(agreed(), S / 2, 80 + H - inset.y - 24);
+    lines.forEach((l, i) => ctx.fillText(l, S / 2, 80 + H / 2 + (i - (lines.length - 1) / 2) * size * 1.6));
     ctx.fillStyle = '#f0e6c4'; ctx.font = '30px "Libre Caslon Text", serif';
     ctx.fillText(HOME, S / 2, 1120);
     return c;
@@ -100,9 +121,8 @@ export function createExhibit({ onBack, onMine }) {
         $('who').value = work.name;
         for (const input of $('phrases').querySelectorAll('input')) input.checked = work.phrases.includes(Number(input.value));
         announce();
+        ready.then(showHall);
       } else $('verdict').textContent = sentence(work);
-      // 몇 번이었는지는 직접 풀어 본 사람에게만 알려 준다
-      $('agreement').textContent = `${agreed()}${mine ? '. 3번이 늘 양진혁의 선택이었습니다.' : ''}`;
       $('sign').hidden = !mine; $('mineToo').hidden = mine;
       $('clock').hidden = false; $('clock').querySelector('b').textContent = clockText(work.seconds);
       given('');

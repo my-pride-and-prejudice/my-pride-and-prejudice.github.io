@@ -81,6 +81,18 @@ body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 270px; } /* 가려
 .picture { position: relative; height: var(--stage); }
 .corded::before { content: ""; position: absolute; left: calc(50% - 32px); bottom: calc(100% - 10px); box-sizing: border-box; width: 64px; height: 90px; border: solid #c9a75a; border-width: 0 4px; border-right-color: #c4586a; filter: drop-shadow(3px 3px 2px rgba(8, 18, 16, .4)); transition: border-color .5s; }
 .corded.same-cords::before { border-right-color: #c9a75a; }
+/* 두 줄 사이에 걸리는 여섯 빛깔 깃발. 밝고 어두운 띠가 지나가며 천이 나부끼는 것처럼 보인다 */
+.corded::after {
+  content: ""; position: absolute; left: calc(50% - 28px); bottom: calc(100% + 5px); width: 56px; height: 33px; opacity: 0; transform-origin: top; scale: 1 0;
+  background:
+    linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .28) 35%, transparent 50%, rgba(0, 0, 0, .16) 68%, transparent 85%) 0 0 / 200% 100%,
+    linear-gradient(#e40303 0 16.67%, #ff8c00 0 33.33%, #ffed00 0 50%, #008026 0 66.67%, #004dff 0 83.33%, #750787 0);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 94%, 50% 100%, 25% 94%, 0 100%);
+  filter: drop-shadow(2px 3px 2px rgba(8, 18, 16, .45)); transition: opacity .5s, scale .6s;
+}
+.corded.same-cords::after { opacity: 1; scale: 1; animation: flutter 3.2s linear infinite, sway 3.2s ease-in-out infinite alternate; }
+@keyframes flutter { to { background-position: -200% 0, 0 0; } }
+@keyframes sway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
 .canvases canvas { position: absolute; pointer-events: none; animation: hang .55s ease-out; }
 .canvases canvas.leaving { opacity: 0; transition: opacity .5s; animation: none; }
 @keyframes hang { from { opacity: 0; } }
@@ -233,6 +245,7 @@ footer p { margin: 0 auto; max-width: 1300px; } footer a { color: #f0d78f; }
   .plaque.brass { font-size: 14px; padding: 6px 28px; } .plaque.note { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .corded.same-cords::after { animation: none; }
   .canvases canvas { animation: none; } .canvases canvas.leaving { transition: none; }
   .making .canvases { animation: none; mask-image: none; }
   .text mark { animation: none; text-decoration: underline; text-decoration-color: #c9962f; }

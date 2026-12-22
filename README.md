@@ -137,4 +137,4 @@ retrospective.md  회고
 - 의역·현대어판: 블로그 [세계문학전집.txt](https://mooryomooryo.blogspot.com/2026/12/pride-and-prejudice-chapter-1-korean-english.html)에 공개한 번역(양진혁·클로드)
 - 나머지 판: 클로드가 연성
 
-문의: yangjinhyeok23@gmail.com
+문의: yangjinhyuk23@gmail.com

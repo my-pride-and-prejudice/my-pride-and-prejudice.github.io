@@ -224,7 +224,7 @@ body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 270px; } /* 가려
 .works small { font-size: 14px; line-height: 1.5; color: var(--accent); }
 
 footer { padding: 18px clamp(20px, 5vw, 72px) 26px; background: #24403a; color: #cfdad2; font-size: 15px; line-height: 1.7; }
-footer p { margin: 0 auto; max-width: 1300px; } footer .ask { margin-top: 8px; font-size: 13px; opacity: .75; } footer a { color: #f0d78f; }
+footer p { margin: 0 auto; max-width: 1300px; } footer .ask { margin-top: 8px; font-size: 14px; color: #a9b3ad; } footer .ask a { color: inherit; } footer a { color: #f0d78f; }
 
 @media (max-width: 1400px) {
   .top { column-gap: 14px; } .clock { padding: 4px 10px; } .clock b { font-size: 20px; }

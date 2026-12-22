@@ -8,6 +8,9 @@ const SONGS = [
   { id: 'L1boUPqb6Hw', title: 'The Way That We Live · 〈The L Word〉' },
   { id: 'inG1bE64j6M', title: 'Just the Way You Are · 〈글리〉' },
   { id: 'HaZpZQG2z10', title: "You're My Best Friend · 퀸" },
+  { id: 'RsKqMNDoR4o', title: "Don't Let the Sun Go Down on Me · 조지 마이클, 엘튼 존" },
+  { id: 'l-EdCNjumvI', title: 'Faith · 림프 비즈킷' },
+  { id: 'VTASffPQGhY', title: '누난 너무 예뻐 (Replay) · 샤이니' },
   { id: 'JleoAppaxi0', title: 'Love wins all · 아이유' },
 ];
 

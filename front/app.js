@@ -7,7 +7,7 @@ import { decodeWork } from './share.js';
 import { openHall } from './hall.js';
 import { createRefusal } from './refusal.js';
 import { API_BASE } from './config.js';
-import { FULL_URL, isTrial, isOpen, secondsToOpen, countdown } from './edition.js';
+import { FULL_URL, isTrial, isOpen, OPENS_TEXT, secondsToOpen, countdown } from './edition.js';
 import { server, ready } from './api.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +15,8 @@ const say = (message) => { $('notice').textContent = message; };
 
 const query = new URLSearchParams(location.search);
 let taste = normalizeTaste(Object.fromEntries(query));
-let scene = SCENES.find((s) => s.id === query.get('scene')) ?? SCENES[0];
+const scenes = isTrial() ? SCENES.filter((s) => s.trial) : SCENES;
+let scene = scenes.find((s) => s.id === query.get('scene')) ?? scenes[0];
 let mode = ['work', 'hall'].includes(query.get('mode')) ? query.get('mode') : 'look';
 let shown = null; // 지금 액자에 걸린 문단들
 
@@ -44,7 +45,7 @@ $('switches').addEventListener('change', (e) => {
   if (e.target.name === 'unit' && !scene.hasUnits) say('이 장면에는 길이 단위가 나오지 않아 액자의 눈금만 바뀌었어요. 8장 진흙길 장면에서 글도 바뀌는 걸 볼 수 있어요.');
 });
 
-for (const s of SCENES) {
+for (const s of scenes) {
   const b = el('button', { type: 'button', textContent: s.label });
   b.dataset.scene = s.id;
   b.addEventListener('click', () => { if (scene !== s) { scene = s; shown = null; setMode(mode); } });
@@ -53,8 +54,6 @@ for (const s of SCENES) {
 
 function setMode(next) {
   mode = refusal.active() && next !== 'exhibit' ? 'refusal' : next; // 추방된 동안에는 남이 보낸 전시만 볼 수 있다
-  const tasting = isTrial() && mode === 'work';
-  if (tasting && !scene.trial) { scene = SCENES.find((s) => s.trial); shown = null; }
   document.body.dataset.mode = mode;
   $('look').hidden = mode !== 'look';
   $('work').hidden = mode !== 'work';
@@ -62,11 +61,7 @@ function setMode(next) {
   $('hall').hidden = mode !== 'hall';
   $('refusal').hidden = mode !== 'refusal';
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
-  for (const b of $('scenes').children) {
-    b.setAttribute('aria-pressed', b.dataset.scene === scene.id);
-    b.hidden = tasting && b.dataset.scene !== scene.id;
-  }
-  $('fullNote').hidden = !tasting;
+  for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.scene === scene.id);
   say('');
   workshop.pause();
   if (mode === 'look') { showSwitches(taste); look(); }
@@ -194,6 +189,8 @@ function open() {
   start();
 }
 $('trialBadge').hidden = !isTrial();
-$('fullOpens').hidden = isOpen();
+$('fullNote').hidden = !isTrial();
+$('fullOpens').textContent = isOpen() ? '' : ` ${OPENS_TEXT}에 엽니다.`;
+$('openingTime').textContent = `${OPENS_TEXT}에 문을 엽니다.`;
 $('fullNote').querySelector('a').href = FULL_URL;
 open();

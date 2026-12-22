@@ -75,8 +75,8 @@ AI가 무엇이든 순식간에 대신해 주면 결과에 애착이 생기기 �
 
 **체험판과 정식판**
 
-- [x] 체험판(prideandprejudice-kr.github.io)은 바로 열고, 8장 장면만 연성할 수 있게 한다.
-- [x] 정식판(my-pride-and-prejudice.github.io)은 2026년 12월 23일 오전 10시 4분에 저절로 열린다. 그 전에는 남은 시간을 보여 주고 체험판으로 안내한다.
+- [x] 체험판(prideandprejudice-kr.github.io)은 바로 열고, 8장 진흙길 장면만 담는다.
+- [x] 정식판(my-pride-and-prejudice.github.io)은 2026년 12월 24일 오전 10시 4분 23초에 저절로 열린다. 그 전에는 남은 시간을 보여 주고 체험판으로 안내한다.
 
 ## 7. 이번에 만들지 않는 것
 

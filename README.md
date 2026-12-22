@@ -7,9 +7,9 @@
 ## 1. 배포 URL
 
 - **체험판 (지금 열려 있음): https://prideandprejudice-kr.github.io**
-- 정식판 (2026년 12월 23일 오전 10시 4분에 자동으로 열림): https://my-pride-and-prejudice.github.io
+- 정식판 (2026년 12월 24일 오전 10시 4분 23초에 자동으로 열림): https://my-pride-and-prejudice.github.io
 
-체험판에서는 두 장면을 모두 구경하고 8장 진흙길 장면을 연성할 수 있습니다. 1장 연성과 엘리자베스의 거절은 정식판에서 열립니다. 두 판은 같은 코드이고 주소를 보고 갈립니다(`front/edition.js`).
+체험판에서는 8장 진흙길 장면을 구경하고 연성할 수 있습니다. 1장과 엘리자베스의 거절은 정식판에서 열립니다. 두 판은 같은 코드이고 주소를 보고 갈립니다(`front/edition.js`).
 
 ## 2. APP 소개
 

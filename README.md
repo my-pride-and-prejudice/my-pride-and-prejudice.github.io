@@ -7,7 +7,7 @@
 ## 1. 배포 URL
 
 - **체험판 (지금 열려 있음): https://prideandprejudice-kr.github.io**
-- 정식판 (2026년 12월 24일 오전 10시 4분 23초에 자동으로 열림): https://my-pride-and-prejudice.github.io
+- 정식판 (2027년 1월 1일 오전 10시 4분 23초에 자동으로 열림): https://my-pride-and-prejudice.github.io
 
 체험판에는 8장 진흙길 장면만 있고, 선지는 모두 양진혁과 클로드가 미리 써 둔 번역입니다. 서버 없이 돌아갑니다. 1장, 엘리자베스의 거절, Gemini가 짓는 선지(Render), 연성 전시실(Supabase)은 정식판에서 열립니다. 두 판은 같은 코드이고 주소를 보고 갈립니다(`front/edition.js`).
 

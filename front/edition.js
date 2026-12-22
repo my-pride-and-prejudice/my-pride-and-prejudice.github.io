@@ -1,7 +1,7 @@
 // 같은 코드를 두 주소에 올린다. 어느 판으로 열지는 주소를 보고 정한다.
 const TRIAL_HOST = 'prideandprejudice-kr.github.io';
 const FULL_HOST = 'my-pride-and-prejudice.github.io';
-const OPENS_AT = Date.parse('2026-12-24T10:04:23+09:00'); // 정식판을 여는 때. 화면의 날짜도 이 값에서 나온다
+const OPENS_AT = Date.parse('2027-01-01T10:04:23+09:00'); // 정식판을 여는 때. 화면의 날짜도 이 값에서 나온다
 
 export const OPENS_TEXT = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).format(OPENS_AT);
 

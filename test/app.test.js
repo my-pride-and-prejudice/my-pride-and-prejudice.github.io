@@ -262,8 +262,8 @@ test('엘리자베스: 23분을 채우지 않은 사람만 거절하고, 엉뚱�
   });
 });
 
-test('정식판은 12월 24일 오전 10시 4분 23초에 열리고, 다른 주소는 막지 않는다', () => {
-  const full = 'my-pride-and-prejudice.github.io', opens = Date.UTC(2026, 11, 24, 1, 4, 23);
+test('정식판은 1월 1일 오전 10시 4분 23초에 열리고, 다른 주소는 막지 않는다', () => {
+  const full = 'my-pride-and-prejudice.github.io', opens = Date.UTC(2027, 0, 1, 1, 4, 23);
   assert.equal(secondsToOpen(opens - 1, full), 1);
   assert.equal(secondsToOpen(opens, full), 0);
   for (const host of ['localhost', 'prideandprejudice-kr.github.io', undefined]) assert.equal(secondsToOpen(0, host), 0);

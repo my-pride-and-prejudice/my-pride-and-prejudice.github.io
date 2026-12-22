@@ -6,7 +6,10 @@
 
 ## 1. 배포 URL
 
-**https://my-pride-and-prejudice.github.io**
+- **체험판 (지금 열려 있음): https://prideandprejudice-kr.github.io**
+- 정식판 (2026년 12월 23일 오전 10시 4분에 자동으로 열림): https://my-pride-and-prejudice.github.io
+
+체험판에서는 두 장면을 모두 구경하고 8장 진흙길 장면을 연성할 수 있습니다. 1장 연성과 엘리자베스의 거절은 정식판에서 열립니다. 두 판은 같은 코드이고 주소를 보고 갈립니다(`front/edition.js`).
 
 ## 2. APP 소개
 
@@ -51,7 +54,7 @@ LLM이 번역을 잘하게 된 지금, 번역은 기본이고 남은 것은 취�
 
    ![완성 문구와 전시](docs/images/screen-exhibit.png)
 
-### 엘리자베스의 거절
+### 엘리자베스의 거절 (정식판)
 
 1장을 서둘러 끝내면 엘리자베스가 내가 고른 말투로 거절하고 연성기에서 추방합니다. 다아시처럼 편지를 쓰면 하던 곳으로 돌아올 수 있습니다. 8장 장면에서는 거절당하지 않습니다.
 
@@ -104,6 +107,7 @@ front/            화면을 움직이는 코드
   refusal.js      엘리자베스의 거절과 편지
   hall.js         연성 전시실
   api.js          Render 서버와 주고받기
+  edition.js      체험판과 정식판 가르기, 공개 시각
   config.js       Render 서버 주소
   engine.js       취향대로 번역문 만들기
   frame.js        액자 그리기

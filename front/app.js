@@ -7,6 +7,7 @@ import { decodeWork } from './share.js';
 import { openHall } from './hall.js';
 import { createRefusal } from './refusal.js';
 import { API_BASE } from './config.js';
+import { FULL_URL, isTrial, isOpen, secondsToOpen, countdown } from './edition.js';
 import { server, ready } from './api.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +53,8 @@ for (const s of SCENES) {
 
 function setMode(next) {
   mode = refusal.active() && next !== 'exhibit' ? 'refusal' : next; // 추방된 동안에는 남이 보낸 전시만 볼 수 있다
+  const tasting = isTrial() && mode === 'work';
+  if (tasting && !scene.trial) { scene = SCENES.find((s) => s.trial); shown = null; }
   document.body.dataset.mode = mode;
   $('look').hidden = mode !== 'look';
   $('work').hidden = mode !== 'work';
@@ -59,7 +62,11 @@ function setMode(next) {
   $('hall').hidden = mode !== 'hall';
   $('refusal').hidden = mode !== 'refusal';
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
-  for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.scene === scene.id);
+  for (const b of $('scenes').children) {
+    b.setAttribute('aria-pressed', b.dataset.scene === scene.id);
+    b.hidden = tasting && b.dataset.scene !== scene.id;
+  }
+  $('fullNote').hidden = !tasting;
   say('');
   workshop.pause();
   if (mode === 'look') { showSwitches(taste); look(); }
@@ -172,5 +179,21 @@ async function start() {
     say('전시 링크가 잘려서 열지 못했어요. 링크를 끝까지 복사했는지 봐 주세요.');
   }
 }
-addEventListener('hashchange', start);
-start();
+
+/** 정식판은 정한 때에 저절로 열린다 */
+function open() {
+  const left = secondsToOpen();
+  $('soon').hidden = !left;
+  if (left) {
+    document.body.dataset.mode = 'soon';
+    $('look').hidden = true;
+    $('countdown').textContent = countdown(left);
+    return setTimeout(open, 1000 - (Date.now() % 1000));
+  }
+  addEventListener('hashchange', start);
+  start();
+}
+$('trialBadge').hidden = !isTrial();
+$('fullOpens').hidden = isOpen();
+$('fullNote').querySelector('a').href = FULL_URL;
+open();

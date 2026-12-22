@@ -16,7 +16,7 @@
 <body data-mode="look">
 <header class="cornice">
   <div class="top">
-    <h1>내 취향대로 <span>『오만과 편견』 연성기</span></h1>
+    <h1>내 취향대로 <span>『오만과 편견』 연성기</span> <small id="trialBadge" hidden>체험판</small></h1>
     <nav class="tabs" aria-label="보는 방식">
       <button type="button" data-mode="look">구경하기</button>
       <button type="button" data-mode="work">나만의 판 연성하기</button>
@@ -27,6 +27,7 @@
   <form id="switches" class="switches" aria-label="취향 고르기"></form>
   <div class="tools">
     <div id="scenes" class="scenes" role="group" aria-label="장면 고르기"></div>
+    <p id="fullNote" class="full-note" hidden>1장 연성은 <a>정식판</a>에서 할 수 있어요.<span id="fullOpens"> 12월 23일 오전 10시 4분에 엽니다.</span></p>
     <p id="notice" class="notice" role="status"></p>
     <button type="button" id="chance" class="look-only">취향 섞기</button>
     <button type="button" id="share" class="look-only">이 취향 링크 복사</button>
@@ -74,6 +75,12 @@
   </form>
   <button type="button" id="mineToo" class="primary" hidden>나도 연성하기</button>
   <div class="gallery" id="gallery"></div>
+</main>
+
+<main class="exhibit" id="soon" hidden>
+  <p class="verdict">2026년 12월 23일 오전 10시 4분에 문을 엽니다.</p>
+  <p class="countdown" id="countdown" role="timer"></p>
+  <p class="hall-note">그때까지는 <a href="https://prideandprejudice-kr.github.io">체험판</a>에서 8장 진흙길 장면을 연성해 보세요.</p>
 </main>
 
 <main class="exhibit" id="refusal" hidden>

@@ -6,6 +6,7 @@ import { normalizeTaste } from '../front/engine.js';
 import { SCENES, leastSeconds, paneRange } from '../front/data/scenes.js';
 import { buildPrompt, buildRefusal } from './prompt.js';
 import { askGemini, speakGemini } from './gemini.js';
+import { FULL_URL, TRIAL_URL } from '../front/edition.js';
 import { connectHall } from './hall.js';
 import { PHRASES } from '../front/phrases.js';
 
@@ -16,7 +17,7 @@ const WINDOW = 10 * 60_000; // 아래 한도는 모두 10분 동안의 횟수
 const ORDERS = { visitor: 20, all: 80, message: '연성 주문이 많이 밀렸어요. 10분쯤 뒤에 다시 해 주세요.' };
 const REFUSALS = { visitor: 5, all: 40, message: '엘리자베스가 지쳤어요.' };
 const HANGS = { visitor: 5, all: 60, message: '전시실이 붐벼요. 10분쯤 뒤에 다시 걸어 주세요.' };
-const FRONT_ORIGIN = 'https://my-pride-and-prejudice.github.io'; // 화면을 GitHub Pages에 둘 때 허락할 주소
+const FRONTS = [FULL_URL, TRIAL_URL]; // 화면을 GitHub Pages에 둘 때 허락할 주소
 
 class UserError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
@@ -109,7 +110,8 @@ export function createServer({ ask = askGemini, speak = speakGemini, live = Bool
   return http.createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
     if (req.url.startsWith('/api/')) {
-      res.setHeader('access-control-allow-origin', FRONT_ORIGIN);
+      res.setHeader('access-control-allow-origin', FRONTS.includes(req.headers.origin) ? req.headers.origin : FULL_URL);
+      res.setHeader('vary', 'origin');
       res.setHeader('access-control-allow-headers', 'content-type');
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     }

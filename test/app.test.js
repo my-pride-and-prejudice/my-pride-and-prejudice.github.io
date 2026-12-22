@@ -7,6 +7,7 @@ import { encodeWork, decodeWork } from '../front/share.js';
 import { createServer } from '../back/server.js';
 import { buildPrompt } from '../back/prompt.js';
 import { preparedLine } from '../front/refusal.js';
+import { secondsToOpen, countdown, isTrial } from '../front/edition.js';
 import { connectHall } from '../back/hall.js';
 import http from 'node:http';
 
@@ -161,6 +162,8 @@ test('서버: GitHub Pages에 올린 화면의 요청을 받는다', () => withS
   const res = await fetch(`${base}/api/transmute`, { method: 'OPTIONS' });
   assert.equal(res.status, 204);
   assert.equal(res.headers.get('access-control-allow-origin'), 'https://my-pride-and-prejudice.github.io');
+  for (const [origin, allowed] of [['https://prideandprejudice-kr.github.io', 'https://prideandprejudice-kr.github.io'], ['https://example.com', 'https://my-pride-and-prejudice.github.io']])
+    assert.equal((await fetch(`${base}/api/status`, { headers: { origin } })).headers.get('access-control-allow-origin'), allowed);
 }));
 
 test('서버: 문단 수나 후보 수가 틀린 답은 버린다', () => withServer({ live: true, ask: async (p, n) => (p.includes('한 줄로') ? Array(n).fill('하나') : [['하', '나', '둘', '셋', '넷']]) }, async (base, post) => {
@@ -248,4 +251,15 @@ test('엘리자베스: 23분을 채우지 않은 사람만 거절하고, 엉뚱�
     assert.equal((await hangOn(base, { ...RECORD, scene: 'ch1', seconds: 1379 })).status, 400);
     assert.equal((await hangOn(base, { ...RECORD, scene: 'ch1', seconds: 1380 })).status, 201);
   });
+});
+
+test('정식판은 12월 23일 오전 10시 4분에 열리고, 다른 주소는 막지 않는다', () => {
+  const full = 'my-pride-and-prejudice.github.io', opens = Date.UTC(2026, 11, 23, 1, 4);
+  assert.equal(secondsToOpen(opens - 1, full), 1);
+  assert.equal(secondsToOpen(opens, full), 0);
+  for (const host of ['localhost', 'prideandprejudice-kr.github.io', undefined]) assert.equal(secondsToOpen(0, host), 0);
+  assert.equal(countdown(3661), '1시간 1분 1초');
+  assert.equal(countdown(3600), '1시간 0분 0초');
+  assert.equal(countdown(59), '59초');
+  assert.ok(isTrial('prideandprejudice-kr.github.io') && !isTrial(full) && !isTrial('localhost'));
 });

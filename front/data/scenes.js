@@ -4,6 +4,7 @@ import ch1lm from './ch1.literal-modern.js';
 import ch1fa from './ch1.free-antique.js';
 import ch1la from './ch1.literal-antique.js';
 import ch1yang from './ch1.yang.js';
+import ch1five from './ch1.five.js';
 import ch8en from './ch8.en.js';
 import ch8fm from './ch8.free-modern.js';
 import ch8lm from './ch8.literal-modern.js';
@@ -23,7 +24,7 @@ export const SCENES = [
     id: 'ch1', label: '1장 전문', chapter: 'CHAPTER I.', hasUnits: false,
     panes: [2, 7, 5, 4, 5, 5, 5, 1], // 공들여 연성할 때 한 폭에 담는 문단 수
     plaque: { title: '베넷 씨와 베넷 부인, 빙리 군을 논하다', name: '베넷 부부, 빙리 얘기하는 중' },
-    en: ch1en, yang: ch1yang,
+    en: ch1en, yang: ch1yang, five: ch1five, // five: 결을 달리해 쓴 선지 원고
     // 대사도 호칭도 없어 다섯 선지를 채우지 못하는 문단에 더해 둔 번역
     spare: {
       0: '돈 많은 총각이라면 당연히 아내를 찾고 있을 것이다. 세상 사람들은 모두 그렇게 믿는다.',

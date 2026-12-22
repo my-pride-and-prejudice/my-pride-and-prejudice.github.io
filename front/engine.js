@@ -18,7 +18,7 @@ export const SWITCHES = [
   { id: 'era', name: '고어 느낌', options: [
     { id: 'modern', label: '현대어' }, { id: 'antique', label: '고풍' }] },
   { id: 'pronoun', name: '대명사 있유', options: [
-    { id: 'gendered', label: '그/그녀/그들' }, { id: 'neutral', label: '그/그/그들' }] },
+    { id: 'gendered', label: '그/그녀' }, { id: 'neutral', label: '그/그/그들' }] },
 ];
 
 export const DEFAULT_TASTE = { tone: 'haeyo', honor: 'name', style: 'free', unit: 'imperial', era: 'modern', pronoun: 'gendered' };

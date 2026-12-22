@@ -243,6 +243,17 @@ footer p { margin: 0 auto; max-width: 1300px; } footer .ask { margin-top: 8px; f
   .text, .picture.antique .text { font-size: 17px; line-height: 1.75; }
   .show-original .text .en { display: block; margin: 2px 0 0; font: 14px/1.55 "Libre Caslon Text", serif; color: #665c48; }
   .plaque.brass { font-size: 14px; padding: 6px 28px; } .plaque.note { font-size: 21px; }
+  /* 손가락으로 누르기 쉽게 */
+  .choices span { padding: 11px 10px; } .tabs button { padding: 9px 0; }
+  .phrases span { padding: 10px 12px; } .give button:not(.primary) { padding: 10px 0; }
+  .tools button { padding: 9px 0; } .both { padding: 9px 0; } .bgm button { padding: 9px 0; }
+}
+@media (max-width: 600px) {
+  /* 작은 화면에서는 음악 상자가 글을 덜 가리게 오른쪽 아래로 줄인다 */
+  .bgm { left: auto; right: 10px; bottom: 10px; width: 220px; }
+  .bgm p { align-items: center; padding: 2px 8px; font-size: 13px; gap: 8px; }
+  .bgm iframe { height: 200px; }
+  body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 260px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .corded.same-cords::after { animation: none; }

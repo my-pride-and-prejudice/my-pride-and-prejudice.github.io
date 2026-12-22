@@ -9,6 +9,7 @@ import { createRefusal } from './refusal.js';
 import { API_BASE } from './config.js';
 import { FULL_URL, isTrial, isOpen, OPENS_TEXT, secondsToOpen, countdown } from './edition.js';
 import { server, ready } from './api.js';
+import { createBgm } from './bgm.js';
 
 const $ = (id) => document.getElementById(id);
 const say = (message) => { $('notice').textContent = message; };
@@ -35,6 +36,7 @@ for (const s of SWITCHES) {
     el('input', { type: 'radio', name: s.id, value: o.id }), el('span', { textContent: o.label }))));
   $('switches').append(el('fieldset', {}, el('legend', {}, s.name), choices));
 }
+createBgm($('switches'));
 function showSwitches(values) {
   for (const input of $('switches').querySelectorAll('input')) input.checked = values[input.name] === input.value;
 }

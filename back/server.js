@@ -7,7 +7,8 @@ import { SCENES, paneRange } from '../front/data/scenes.js';
 import { buildPrompt } from './prompt.js';
 import { askGemini } from './gemini.js';
 
-const FRONT = fileURLToPath(new URL('../front', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const FRONT = join(ROOT, 'front') + sep;
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png' };
 const PER_VISITOR = 20, PER_ALL = 80, WINDOW = 10 * 60_000; // 10분에 한 사람 20폭, 모두 합쳐 80폭
 const FRONT_ORIGIN = 'https://my-pride-and-prejudice.github.io'; // 화면을 GitHub Pages에 둘 때 허락할 주소
@@ -73,8 +74,9 @@ export function createServer({ ask = askGemini, live = Boolean(process.env.GEMIN
         if (req.method !== 'POST') throw new UserError(405, 'POST로 보내 주세요.');
         return json(res, 200, { lines: await order(req) });
       }
-      const file = normalize(join(FRONT, decodeURIComponent(pathname === '/' ? '/index.html' : pathname)));
-      if (!file.startsWith(FRONT + sep)) throw new UserError(404, '없는 주소예요.');
+      // 내보내는 것은 첫 화면과 front 폴더뿐이다
+      const file = pathname === '/' ? join(ROOT, 'index.html') : normalize(join(ROOT, decodeURIComponent(pathname)));
+      if (pathname !== '/' && !file.startsWith(FRONT)) throw new UserError(404, '없는 주소예요.');
       const data = await readFile(file).catch(() => { throw new UserError(404, '없는 주소예요.'); });
       res.writeHead(200, { 'content-type': `${TYPES[extname(file)] ?? 'application/octet-stream'}; charset=utf-8` });
       res.end(data);

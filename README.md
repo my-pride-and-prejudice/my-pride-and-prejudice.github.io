@@ -70,7 +70,8 @@ npm test
 ## 4. github 폴더 구조
 
 ```text
-front/            화면 (GitHub Pages에 올라가는 부분)
+index.html        첫 화면
+front/            화면을 움직이는 코드
   app.js          화면 전환, 구경하기
   workshop.js     한 폭씩 연성하기, 들인 시간
   exhibit.js      전시, 완성 문구, 카드 그림

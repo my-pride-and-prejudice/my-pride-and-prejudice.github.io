@@ -120,7 +120,8 @@ async function withServer(options, run) {
 
 test('서버: 화면을 내주고 front 밖의 파일은 내주지 않는다', () => withServer({ live: false }, async (base, post) => {
   assert.equal((await fetch(base)).status, 200);
-  assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);
+  assert.equal((await fetch(`${base}/front/app.js`)).status, 200);
+  for (const path of ['package.json', 'back/server.js', 'front/..%2fpackage.json', '..%2f..%2fetc/passwd']) assert.equal((await fetch(`${base}/${path}`)).status, 404, path);
   assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { live: false });
   assert.equal((await post({ scene: 'ch1', pane: 0 })).status, 503);
 }));

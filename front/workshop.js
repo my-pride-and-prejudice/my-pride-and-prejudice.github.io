@@ -236,7 +236,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
     const next = work.panes.findIndex((p) => !p.hung);
     if (next >= 0) return go(next);
     save();
-    onDone({ scene, seconds: work.seconds, mended: work.panes.flatMap((p) => p.lines).filter((l) => l.pick === 'own').length, name: '', phrases: [], panes: work.panes.map((p) => ({ taste: normalizeTaste(p.taste), lines: p.lines.map((l) => l.text) })) });
+    onDone({ scene, seconds: work.seconds, name: '', phrases: [], panes: work.panes.map((p) => ({ taste: normalizeTaste(p.taste), lines: p.lines.map((l) => l.text) })) });
   });
 
   let sure = false;

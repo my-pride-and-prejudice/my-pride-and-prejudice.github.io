@@ -189,9 +189,6 @@ body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 270px; } /* 가려
 .hint { margin: 14px 0 0; font-size: 15px; color: var(--ink-soft); }
 .primary:disabled { cursor: default; }
 
-.process { max-width: 760px; margin: 90px auto 0; color: #e6ebe2; font-size: 18px; line-height: 1.8; }
-.process h2 { margin: 0 0 14px; color: #fbf3da; font: 400 26px/1.5 "Song Myung", var(--serif); }
-.process p { margin: 0 0 10px; } .process a { color: #f0d78f; }
 
 /* 정식판 예고 */
 .countdown { margin: 0 0 34px; color: #fbf3da; font: 400 clamp(38px, 7vw, 84px)/1.2 "Song Myung", var(--serif); font-variant-numeric: tabular-nums; }

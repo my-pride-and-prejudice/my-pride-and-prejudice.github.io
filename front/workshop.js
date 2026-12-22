@@ -5,7 +5,7 @@ import { MIN_SECONDS, paneRange } from './data/scenes.js';
 import { createPicture, el } from './picture.js';
 import { call, server, ready } from './api.js';
 
-const WAKE = 20_000; // 연성할 때 자고 있는 서버를 기다려 주는 시간. 넘으면 미리 써 둔 번역를 쓴다
+const WAKE = 20_000; // 연성할 때 자고 있는 서버를 기다려 주는 시간. 넘으면 미리 써 둔 번역을 쓴다
 const IDLE = 120_000; // 손을 놓은 지 2분이 지나면 시간을 세지 않는다
 const MARKS = ['①', '②', '③', '④', '⑤'];
 const $ = (id) => document.getElementById(id);

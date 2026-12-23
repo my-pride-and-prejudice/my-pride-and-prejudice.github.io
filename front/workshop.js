@@ -3,10 +3,8 @@
 import { SWITCHES, normalizeTaste, fiveOptions } from './engine.js';
 import { MIN_SECONDS, leastSeconds, paneRange } from './data/scenes.js';
 import { createPicture, el } from './picture.js';
-import { call, server, ready } from './api.js';
 import { isTrial } from './edition.js';
 
-const WAKE = 20_000; // 연성할 때 자고 있는 서버를 기다려 주는 시간. 넘으면 미리 써 둔 번역을 쓴다
 const MAKING = 23_000; // 체험판에서 한 폭의 액자를 짜는 시간. 그동안 원문을 읽는다
 const IDLE = 120_000; // 손을 놓은 지 2분이 지나면 시간을 세지 않는다
 const MARKS = ['①', '②', '③', '④', '⑤'];
@@ -31,11 +29,10 @@ export function createWorkshop({ say, onDone, onRefused }) {
   let scene, work, showSwitches;
   let running = false, busy = false, lastTouch = Date.now(), request = 0;
 
-  ready.then(() => { $('order').hidden = !server.ai; });
 
   // ── 저장 ──
   const key = () => `yeonseong2-${scene.id}`;
-  const blank = () => ({ now: 0, seconds: 0, panes: scene.panes.map(() => ({ taste: {}, order: '', lines: null, spent: 0, hung: false })) });
+  const blank = () => ({ now: 0, seconds: 0, panes: scene.panes.map(() => ({ taste: {}, lines: null, spent: 0, hung: false })) });
   function save() { try { localStorage.setItem(key(), JSON.stringify(work)); } catch { /* 저장이 막힌 브라우저에서는 이번 방문 동안만 남는다 */ } }
   function load() {
     try {
@@ -69,7 +66,6 @@ export function createWorkshop({ say, onDone, onRefused }) {
       return el('li', {}, b);
     }));
     $('paper').scrollTop = 0;
-    $('orderText').value = pane().order;
     showSwitches(pane().taste);
     renderText();
     redraw();
@@ -93,13 +89,10 @@ export function createWorkshop({ say, onDone, onRefused }) {
       el('h2', {}, `제인 오스틴 영역 · ${scene.label.split(' ')[0]} 제${work.now + 1}폭`),
       el('p', { className: 'rubric', textContent: p.lines ? '※ 원문을 읽고, 내 취향에 가장 가까운 번역을 고르시오. 정답은 없습니다.'
         : busy ? '※ 액자가 짜이는 동안 원문을 천천히 읽어 보시오.' : '※ 취향을 모두 정하고 연성하면 문장마다 선지 다섯 개가 나옵니다.' }),
-      p.lines ? el('p', { className: 'maker', textContent: byAi(p) ? '선지는 구글 Gemini가 방금 지었습니다.' : '선지는 양진혁과 클로드가 미리 써 둔 번역입니다.' }) : '',
+      p.lines ? el('p', { className: 'maker', textContent: '선지는 양진혁과 클로드가 미리 써 둔 번역입니다.' }) : '',
       ...scene.en.slice(from, to).map((en, i) => question(en, i, p.lines?.[i])),
     );
   }
-
-  // 누가 지은 선지인지 헷갈리지 않게 밝힌다. 예전에 저장한 폭에는 ai 표시가 없다
-  const byAi = (p) => p.lines.some((l) => l.ai?.includes(true));
 
   function question(en, i, line) {
     const box = el('section', { className: 'question' }, el('p', { className: 'passage', lang: 'en' }, el('b', { textContent: `${i + 1}. ` }), en));
@@ -109,8 +102,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
     line.options.forEach((text, k) => {
       const input = el('input', { type: 'radio', name: `q${i}`, value: k, checked: line.pick === k });
       input.addEventListener('change', () => pick(k, text));
-      list.append(el('label', {}, input, el('i', { textContent: MARKS[k] }), el('span', { textContent: text }),
-        byAi(pane()) && !line.ai[k] ? el('small', { textContent: '미리 써 둔 번역' }) : ''));
+      list.append(el('label', {}, input, el('i', { textContent: MARKS[k] }), el('span', { textContent: text })));
     });
     // 주관식
     const own = el('input', { type: 'radio', name: `q${i}`, value: 'own', checked: line.pick === 'own' });
@@ -195,30 +187,18 @@ export function createWorkshop({ say, onDone, onRefused }) {
 
   async function make() {
     const p = pane(), mine = ++request, [from, to] = paneRange(scene, work.now);
-    p.order = $('orderText').value.trim();
     p.lines = null; p.stale = false; p.hung = false;
     stopCraft(); busy = true;
     const crafted = startCraft();
     say(''); renderText();
-    await Promise.race([ready, new Promise((r) => setTimeout(r, WAKE))]);
     const taste = normalizeTaste(p.taste);
-    let made = null, trouble = '';
-    // 무료 사용량을 아끼려고, 미리 써 둘 수 없는 한 줄 주문이 있을 때만 AI를 부른다
-    if (server.ai && p.order) {
-      try {
-        made = (await call('transmute', { scene: scene.id, pane: work.now, taste, order: p.order })).lines;
-      } catch (err) {
-        trouble = `${err.message} 미리 써 둔 번역으로 선지를 냈으니 그대로 이어 가셔도 돼요.`;
-      }
-    }
     await crafted;
     if (mine !== request) return;
     busy = false; stopCraft();
     p.lines = Array.from({ length: to - from }, (_, i) => {
-      const five = fiveOptions(scene, from + i, taste, made?.[i]);
-      return { options: five.map((o) => o.text), ai: five.map((o) => o.ai), pick: null, text: null };
+      return { options: fiveOptions(scene, from + i, taste), pick: null, text: null };
     });
-    save(); renderText(); say(trouble);
+    save(); renderText(); say('');
     $('paper').scrollTop = 0;
     if (matchMedia('(max-width: 860px)').matches) $('paper').parentElement.scrollIntoView({ behavior: 'smooth' }); // 시험지가 액자보다 위에 있다
   }

@@ -92,18 +92,17 @@ function crafted(scene, i, taste) {
 }
 
 /**
- * i번째 문단의 선지 다섯 개를 { text, ai }로 돌려준다.
- * made는 AI가 지은 다섯 후보이고, 없거나 서로 겹치면 미리 써 둔 번역으로 채운다.
+ * i번째 문단의 선지 다섯 개를 돌려준다.
+ * 결을 달리해 써 둔 선지를 쓰고, 모자라면 가까운 취향의 번역으로 채운다.
  */
-export function fiveOptions(scene, i, taste, made) {
-  const house = made ? { text: made[HOUSE], ai: true } : { text: scene.yang[i], ai: false };
+export function fiveOptions(scene, i, taste) {
+  const house = scene.yang[i];
   const others = [];
-  const add = (text, ai) => { if (others.length < 4 && text !== house.text && !others.some((o) => o.text === text)) others.push({ text, ai }); };
-  made?.forEach((text) => add(text, true));
-  for (const text of crafted(scene, i, taste)) add(text, false);
+  const add = (text) => { if (others.length < 4 && text !== house && !others.includes(text)) others.push(text); };
+  for (const text of crafted(scene, i, taste)) add(text);
   const away = (t) => SWITCHES.reduce((sum, s) => sum + (t[s.id] === taste[s.id] ? 0 : WEIGHT[s.id]), 0);
-  for (const t of [...ALL_TASTES].sort((a, b) => away(a) - away(b))) add(renderLine(scene.ko[`${t.style}-${t.era}`][i], t), false);
-  if (scene.spare?.[i]) add(scene.spare[i], false);
+  for (const t of [...ALL_TASTES].sort((a, b) => away(a) - away(b))) add(renderLine(scene.ko[`${t.style}-${t.era}`][i], t));
+  if (scene.spare?.[i]) add(scene.spare[i]);
   const turn = i % 4; // 취향에 가장 가까운 선지가 늘 1번에 오지 않게 돌린다
   const options = [...others.slice(turn), ...others.slice(0, turn)];
   options.splice(HOUSE, 0, house);

@@ -138,8 +138,6 @@ body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 270px; } /* 가려
 .steps button[aria-current] { outline: 3px solid #f0d78f; outline-offset: 3px; }
 .steps button:disabled { opacity: .5; cursor: default; }
 .easel .bench-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 12px; margin-top: 44px; }
-.order { max-width: 320px; color: #e6eee7; font-size: 15px; display: grid; gap: 4px; }
-.order input { width: min(320px, 80vw); padding: 9px 10px; border: 0; background: #fff; color: var(--ink); font-size: 16px; }
 .unmade .canvases { filter: grayscale(1) opacity(.82); }
 .unmade .canvases, .canvases { transition: filter .5s; }
 .text .guide { text-align: center; margin-top: 12%; }
@@ -151,8 +149,7 @@ body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 270px; } /* 가려
 .paper .leaf-scroll h2 { font: 700 19px/1.5 var(--serif); letter-spacing: 0; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #2b2720; }
 .paper p { text-indent: 0; }
 .rubric { font-weight: 700; }
-.maker, .options small { font-size: 14px; color: #6b5f45; }
-.options small { grid-column: 2; }
+.maker { font-size: 14px; color: #6b5f45; }
 .question { padding: 14px 0 18px; border-bottom: 1px solid #cfc5aa; }
 .question:last-child { border: 0; }
 .passage { font: 16.5px/1.6 "Libre Caslon Text", Georgia, serif; }

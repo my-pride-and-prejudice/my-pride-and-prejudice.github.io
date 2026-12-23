@@ -16,7 +16,7 @@ export async function call(name, body, wait = 75_000) {
 }
 
 /** 체험판은 서버 없이 돌아간다. 정식판은 서버에 무엇이 연결되어 있나. 무료 서버는 자다가 깨는 데 1분쯤 걸리므로 화면을 열자마자 묻는다 */
-export const server = { ai: false, hall: false };
+export const server = { hall: false };
 export const ready = isTrial() ? Promise.resolve(false) : call('status')
-  .then((s) => { server.ai = Boolean(s.live); server.hall = Boolean(s.hall); return true; })
+  .then((s) => { server.hall = Boolean(s.hall); return true; })
   .catch(() => false);

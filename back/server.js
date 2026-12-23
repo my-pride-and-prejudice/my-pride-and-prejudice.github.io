@@ -2,10 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { normalizeTaste } from '../front/engine.js';
-import { SCENES, leastSeconds, paneRange } from '../front/data/scenes.js';
-import { buildPrompt, buildRefusal } from './prompt.js';
-import { askGemini, speakGemini } from './gemini.js';
+import { SCENES, leastSeconds } from '../front/data/scenes.js';
 import { FULL_URL, TRIAL_URL } from '../front/edition.js';
 import { connectHall } from './hall.js';
 import { PHRASES } from '../front/phrases.js';
@@ -14,15 +11,12 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FRONT = join(ROOT, 'front') + sep;
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png' };
 const WINDOW = 10 * 60_000; // 아래 한도는 모두 10분 동안의 횟수
-const ORDERS = { visitor: 20, all: 80, message: '연성 주문이 많이 밀렸어요. 10분쯤 뒤에 다시 해 주세요.' };
-const REFUSALS = { visitor: 5, all: 40, message: '엘리자베스가 지쳤어요.' };
 const HANGS = { visitor: 5, all: 60, message: '전시실이 붐벼요. 10분쯤 뒤에 다시 걸어 주세요.' };
 const FRONTS = [FULL_URL, TRIAL_URL]; // 화면을 GitHub Pages에 둘 때 허락할 주소
 
 class UserError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
-export function createServer({ ask = askGemini, speak = speakGemini, live = Boolean(process.env.GEMINI_API_KEY), hall = connectHall() } = {}) {
-  const cache = new Map();
+export function createServer({ hall = connectHall() } = {}) {
   let hits = [];
 
   function limit(req, rule) {
@@ -53,21 +47,6 @@ export function createServer({ ask = askGemini, speak = speakGemini, live = Bool
     await hall.add({ scene: scene.id, name, seconds, phrases });
   }
 
-  async function refuse(req) {
-    if (!live) throw new UserError(503, '이 서버에는 AI 열쇠가 연결되어 있지 않아요.');
-    const body = await readBody(req);
-    const scene = SCENES.find((s) => s.id === body?.scene);
-    const seconds = body?.seconds;
-    if (!scene || !Number.isInteger(seconds) || seconds < 1 || seconds >= leastSeconds(scene)) throw new UserError(400, '거절당할 일이 없는 기록이에요.');
-    limit(req, REFUSALS);
-    let line;
-    try { line = await speak(buildRefusal(normalizeTaste(body.taste), seconds)); }
-    catch (err) { console.error(err.message); throw new UserError(502, '엘리자베스가 말을 잃었어요.'); }
-    line = typeof line === 'string' ? line.replace(/\s+/g, ' ').replace(/^["“]+|["”]+$/g, '').trim() : '';
-    if (line.length < 20 || line.length > 300) throw new UserError(502, '엘리자베스가 말을 잃었어요.');
-    return line;
-  }
-
   async function useHall(work) {
     if (!hall) throw new UserError(503, '이 서버에는 전시실이 연결되어 있지 않아요.');
     try { return await work(); }
@@ -76,33 +55,6 @@ export function createServer({ ask = askGemini, speak = speakGemini, live = Bool
       console.error(err.message);
       throw new UserError(502, '전시실에 닿지 못했어요. 잠시 뒤 다시 해 주세요.');
     }
-  }
-
-  async function order(req) {
-    if (!live) throw new UserError(503, '이 서버에는 AI 열쇠가 연결되어 있지 않아요.');
-    const body = await readBody(req);
-    const scene = SCENES.find((s) => s.id === body?.scene);
-    const text = typeof body?.order === 'string' ? body.order.trim() : '';
-    if (!scene || !Number.isInteger(body.pane) || !(body.pane in scene.panes)) throw new UserError(400, '어느 폭인지 알 수 없어요.');
-    if (text.length > 60) throw new UserError(400, '주문은 60자까지 적을 수 있어요.');
-    const taste = normalizeTaste(body.taste);
-    const [from, to] = paneRange(scene, body.pane);
-
-    const key = JSON.stringify([scene.id, body.pane, taste, text]);
-    if (cache.has(key)) return cache.get(key);
-    limit(req, ORDERS);
-
-    let lines;
-    try { lines = await ask(buildPrompt(scene, [from, to], taste, text), to - from); }
-    catch (err) {
-      console.error(err.message);
-      throw err.status === 429 ? new UserError(429, '오늘 쓸 수 있는 AI 사용량이 찼어요. 나중에 다시 해 주세요.') : new UserError(502, 'AI가 답하지 못했어요. 잠시 뒤 다시 해 주세요.');
-    }
-    if (!Array.isArray(lines) || lines.length !== to - from || !lines.every((five) => Array.isArray(five) && five.length === 5 && five.every((l) => typeof l === 'string' && l.trim())))
-      throw new UserError(502, '문단 수가 원문과 맞지 않아 버렸어요. 다시 연성해 주세요.');
-    if (cache.size >= 500) cache.delete(cache.keys().next().value);
-    cache.set(key, lines);
-    return lines;
   }
 
   const json = (res, status, data) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
@@ -117,15 +69,7 @@ export function createServer({ ask = askGemini, speak = speakGemini, live = Bool
     }
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
-      if (pathname === '/api/status') return json(res, 200, { live, hall: Boolean(hall) });
-      if (pathname === '/api/transmute') {
-        if (req.method !== 'POST') throw new UserError(405, 'POST로 보내 주세요.');
-        return json(res, 200, { lines: await order(req) });
-      }
-      if (pathname === '/api/refusal') {
-        if (req.method !== 'POST') throw new UserError(405, 'POST로 보내 주세요.');
-        return json(res, 200, { line: await refuse(req) });
-      }
+      if (pathname === '/api/status') return json(res, 200, { hall: Boolean(hall) });
       if (pathname === '/api/hall') {
         if (req.method === 'GET') return json(res, 200, { works: await useHall(() => hall.list()) });
         if (req.method !== 'POST') throw new UserError(405, 'GET이나 POST로 보내 주세요.');

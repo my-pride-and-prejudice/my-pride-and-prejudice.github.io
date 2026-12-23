@@ -9,7 +9,7 @@
 - **체험판 (지금 열려 있음): https://prideandprejudice-kr.github.io**
 - 정식판 (2027년 1월 1일 오전 10시 4분 23초에 자동으로 열림): https://my-pride-and-prejudice.github.io
 
-체험판에는 8장 진흙길 장면만 있고, 선지는 모두 양진혁과 클로드가 미리 써 둔 번역입니다. 서버 없이 돌아갑니다. 1장, 엘리자베스의 거절, Gemini가 짓는 선지(Render), 연성 전시실(Supabase)은 정식판에서 열립니다. 두 판은 같은 코드이고 주소를 보고 갈립니다(`front/edition.js`).
+체험판에는 8장 진흙길 장면만 있고, 선지는 모두 양진혁과 클로드가 미리 써 둔 번역입니다. 서버 없이 돌아갑니다. 1장, 엘리자베스의 거절, 연성 전시실(Render, Supabase)은 정식판에서 열립니다. 정식판의 선지와 엘리자베스의 말도 모두 미리 써 둔 글입니다. 두 판은 같은 코드이고 주소를 보고 갈립니다(`front/edition.js`).
 
 ## 2. APP 소개
 
@@ -81,18 +81,15 @@ npm start   # http://localhost:3000
 npm test
 ```
 
-### AI 연성과 전시실 켜기
+### 전시실 켜기
 
-선지는 기본으로 미리 써 둔 번역이 나옵니다. Gemini를 연결하면 "판소리처럼" 같은 한 줄 주문을 적은 폭의 선지와 엘리자베스의 거절하는 말을 AI가 그 자리에서 짓습니다. 무료 사용량 안에서만 쓰고, 사용량이 차거나 답이 없으면 미리 써 둔 글로 이어집니다. 실제 키로는 아직 시험하지 못했습니다.
-
-전시실은 Supabase에 저장합니다. 셋 다 무료로 시작할 수 있고, 하나가 없어도 나머지는 돌아갑니다.
+앱의 글은 모두 미리 써 둔 것이라 AI 키가 필요 없습니다. 연성 전시실만 서버(Render)를 거쳐 Supabase에 저장합니다. 둘 다 무료로 시작할 수 있고, 없어도 나머지는 돌아갑니다.
 
 1. **Supabase**: 프로젝트를 만들고 SQL Editor에서 [`back/supabase.sql`](back/supabase.sql)을 실행합니다.
 2. **Render**: 이 저장소를 Blueprint로 연결하고 아래 값을 환경 변수에 넣습니다.
 
    | 이름 | 값 |
    |---|---|
-   | `GEMINI_API_KEY` | Google AI Studio에서 만든 키 |
    | `SUPABASE_URL` | Supabase 프로젝트 주소 |
    | `SUPABASE_SECRET_KEY` | Supabase의 Secret key (`sb_secret_…`) |
 
@@ -117,11 +114,9 @@ front/            화면을 움직이는 코드
   config.js       Render 서버 주소
   engine.js       취향대로 번역문 만들기
   frame.js        액자 그리기
-  data/           원문, 블로그 번역, 네 판의 번역 원고, 8장 선지 원고
+  data/           원문, 블로그 번역, 네 판의 번역 원고, 선지 원고
 back/             Render에서 도는 서버
   server.js       요청 검사, 횟수 제한
-  prompt.js       번역 주문서
-  gemini.js       Gemini 부르기
   hall.js         Supabase에 전시 기록 읽고 쓰기
   supabase.sql    전시실 표 만들기
 render.yaml       Render 배포 설정

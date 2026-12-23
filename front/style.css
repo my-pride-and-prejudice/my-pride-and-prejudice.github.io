@@ -90,7 +90,7 @@ body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 270px; } /* 가려
   clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 94%, 50% 100%, 25% 94%, 0 100%);
   filter: drop-shadow(2px 3px 2px rgba(8, 18, 16, .45)); transition: opacity .5s, scale .6s;
 }
-.corded.same-cords::after { opacity: 1; scale: 1; animation: flutter 3.2s linear infinite, sway 3.2s ease-in-out infinite alternate; }
+.corded.flagged::after { opacity: 1; scale: 1; animation: flutter 3.2s linear infinite, sway 3.2s ease-in-out infinite alternate; }
 @keyframes flutter { to { background-position: -200% 0, 0 0; } }
 @keyframes sway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
 .canvases canvas { position: absolute; pointer-events: none; animation: hang .55s ease-out; }
@@ -253,7 +253,7 @@ footer p { margin: 0 auto; max-width: 1300px; } footer .ask { margin-top: 8px; f
   body:has(.bgm), body:has(.bgm) .leaf-scroll { padding-bottom: 260px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .corded.same-cords::after { animation: none; }
+  .corded.flagged::after { animation: none; }
   .canvases canvas { animation: none; } .canvases canvas.leaving { transition: none; }
   .making .canvases { animation: none; mask-image: none; }
   .text mark { animation: none; text-decoration: underline; text-decoration-color: #c9962f; }

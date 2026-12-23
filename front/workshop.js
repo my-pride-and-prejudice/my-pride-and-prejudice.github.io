@@ -203,7 +203,8 @@ export function createWorkshop({ say, onDone, onRefused }) {
     await Promise.race([ready, new Promise((r) => setTimeout(r, WAKE))]);
     const taste = normalizeTaste(p.taste);
     let made = null, trouble = '';
-    if (server.ai) {
+    // 무료 사용량을 아끼려고, 미리 써 둘 수 없는 한 줄 주문이 있을 때만 AI를 부른다
+    if (server.ai && p.order) {
       try {
         made = (await call('transmute', { scene: scene.id, pane: work.now, taste, order: p.order })).lines;
       } catch (err) {

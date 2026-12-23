@@ -10,12 +10,11 @@ const SONGS = [
   { id: 'HaZpZQG2z10', title: "You're My Best Friend · 퀸" },
   { id: 'RsKqMNDoR4o', title: "Don't Let the Sun Go Down on Me · 조지 마이클, 엘튼 존" },
   { id: 'l-EdCNjumvI', title: 'Faith · 림프 비즈킷' },
-  { id: 'VTASffPQGhY', title: '누난 너무 예뻐 (Replay) · 샤이니' },
   { id: 'JleoAppaxi0', title: 'Love wins all · 아이유' },
 ];
 
 export function createBgm(switches) {
-  let now = -1, box = null, frame = null, label = null;
+  let now = -1, box = null, frame = null, label = null, last = '';
   function stop() { box?.remove(); box = frame = null; now = -1; }
   function play(i) {
     now = i;
@@ -43,7 +42,10 @@ export function createBgm(switches) {
   // 이미 고른 것을 또 누를 때도 알아야 하므로 change가 아니라 click을 듣는다
   switches.addEventListener('click', ({ target }) => {
     if (target.name !== 'pronoun') return;
-    if (target.value !== 'pride') return stop();
+    if (target.value === 'gendered') return stop();
+    // 음악이 나오는 두 선택지 사이를 오갈 때는 듣던 곡을 그대로 두고, 같은 것을 또 누르면 다음 곡으로 넘긴다
+    if (box && target.value !== last) { last = target.value; return; }
+    last = target.value;
     play((now + 1) % SONGS.length);
   });
 }

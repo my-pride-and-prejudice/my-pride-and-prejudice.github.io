@@ -16,8 +16,8 @@ function* tastes(i = 0, acc = {}) {
 }
 const all = [...tastes()];
 
-test('96가지 조합 모두 원문과 문단 수가 같고 원고 기호가 남지 않는다', () => {
-  assert.equal(all.length, 96);
+test('144가지 조합 모두 원문과 문단 수가 같고 원고 기호가 남지 않는다', () => {
+  assert.equal(all.length, 144);
   for (const scene of SCENES) {
     const seen = new Set();
     for (const taste of all) {
@@ -97,7 +97,7 @@ test('완성 문구', () => {
 
 function sample(scene) {
   return { scene, name: '제인', seconds: 5160, phrases: [3, 0], panes: scene.panes.map((_, i) => {
-    const taste = all[i * 13 % 96];
+    const taste = all[i * 13 % 144];
     return { taste, lines: transmute(scene, taste).slice(...paneRange(scene, i)) };
   }) };
 }

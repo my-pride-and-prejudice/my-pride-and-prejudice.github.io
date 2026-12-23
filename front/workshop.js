@@ -17,7 +17,7 @@ const CRAFT = {
   style: { free: '의역답게 자유롭게 뻗어 나가는 중이에요.', literal: '직역답게 자를 대고 곧게 긋고 있어요.' },
   unit: { imperial: '마일과 인치를 하나하나 세고 있어요.', metric: '미터법으로 다시 재고 있어요.' },
   era: { modern: '오늘 만든 것처럼 반짝반짝 닦고 있어요.', antique: '이백 년쯤 묵은 것처럼 세월을 입히고 있어요.' },
-  pronoun: { gendered: '그와 그녀를 가려서 걸고 있어요.', pride: '그와 그를 나란히 걸고 있어요.' },
+  pronoun: { gendered: '그와 그녀를 가려서 걸고 있어요.', they: '그와 그녀 곁에 그들의 자리를 내고 있어요.', pride: '그와 그를 나란히 걸고 있어요.' },
 };
 
 export function clockText(seconds) {

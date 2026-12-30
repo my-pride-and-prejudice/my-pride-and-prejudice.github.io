@@ -77,7 +77,7 @@ export function transmute(scene, taste) {
 }
 
 // ── 5지선다 ──
-export const HOUSE = 2; // 이 자리(3번)는 독자의 취향과 상관없이 늘 양진혁 번역의 문체다
+export const HOUSE = 2; // 이 자리(3번)는 독자의 취향과 상관없이 늘 양시온 번역의 문체다
 
 const ALL_TASTES = SWITCHES.reduce((list, s) => list.flatMap((t) => s.options.map((o) => ({ ...t, [s.id]: o.id }))), [{}]);
 // 독자의 취향에서 멀어지는 정도. 문체를 바꾼 선지를 먼저 쓰고, 말투나 호칭까지 바꾼 것은 모자랄 때만 쓴다

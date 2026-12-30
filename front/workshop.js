@@ -89,7 +89,7 @@ export function createWorkshop({ say, onDone, onRefused }) {
       el('h2', {}, `제인 오스틴 영역 · ${scene.label.split(' ')[0]} 제${work.now + 1}폭`),
       el('p', { className: 'rubric', textContent: p.lines ? '※ 원문을 읽고, 내 취향에 가장 가까운 번역을 고르시오. 정답은 없습니다.'
         : busy ? '※ 액자가 짜이는 동안 원문을 천천히 읽어 보시오.' : '※ 취향을 모두 정하고 연성하면 문장마다 선지 다섯 개가 나옵니다.' }),
-      p.lines ? el('p', { className: 'maker', textContent: '선지는 양진혁과 클로드가 미리 써 둔 번역입니다.' }) : '',
+      p.lines ? el('p', { className: 'maker', textContent: '선지는 양시온과 클로드가 미리 써 둔 번역입니다.' }) : '',
       ...scene.en.slice(from, to).map((en, i) => question(en, i, p.lines?.[i])),
     );
   }
